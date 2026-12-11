@@ -1,0 +1,16 @@
+# Python
+__pycache__/
+*.pyc
+.venv/
+
+# Ephemeral per-run state (the pattern's own rule: tmp/ is never referenced)
+tmp/
+
+# Local environment
+.env
+*.log
+.DS_Store
+Thumbs.db
+
+# Private leak-sweep denylist must live outside the repo; belt and braces:
+*.denylist
