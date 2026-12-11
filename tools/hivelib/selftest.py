@@ -357,6 +357,8 @@ def contract_cases() -> List[Tuple[str, int, Dict[str, Any]]]:
             completed, "closeout", base_closeout("TRUNCATED")), "closeout.resume_after")),
         ("close-out: TRUNCATED but hypothesis PASS", 1, _set_path(_set_path(
             completed, "closeout", base_closeout("TRUNCATED")), "closeout.dod.0.result", "PASS")),
+        ("unfilled template placeholder", 1, _set_path(ready, "proposal.hypothesis", "replace-me: one falsifiable sentence")),
+        ("unfilled placeholder, upper case", 1, _set_path(ready, "proposal.threshold", "REPLACE-ME")),
         ("contract references tmp/", 1, _set_path(ready, "input.items", "tmp/scratch/items.json")),
         ("contract references a private artifact folder", 1, _set_path(ready, "input.items", "artifacts/demo.private/notes")),
         ("contract references a p- file", 1, _set_path(ready, "input.items", "artifacts/demo/p-notes.md")),
@@ -441,6 +443,7 @@ def run_selftest(verbose: bool = False) -> int:
         receipt_case("attached artifact absolute path", 1, _set_path(good, "attached_artifacts.output", "/etc/hosts"))
         receipt_case("attached artifact escapes the unit folder", 1, _set_path(good, "attached_artifacts.output", "./../x.md"))
         receipt_case("attached_artifacts empty", 1, _set_path(good, "attached_artifacts", {}))
+        receipt_case("unfilled placeholder", 1, _set_path(good, "notes", "replace-me"))
 
         # --- topology ---
         topo = make_topology_workspace(os.path.join(td, "topo"))
@@ -528,6 +531,7 @@ def run_selftest(verbose: bool = False) -> int:
             suite.expect(f"brief: {label}", expected, ["brief", brief])
 
         brief_case("valid", 0, BRIEF_OK)
+        brief_case("unfilled placeholder", 1, BRIEF_OK.replace("Accept the new routing rule", "replace-me: the choice"))
         brief_case("no heading", 1, "# Review\n\nLooks good.\n")
         brief_case("heading only inside a code fence", 1, "```\n## What to decide in 5 minutes\n```\n")
         brief_case("only two decision points", 1, BRIEF_OK.replace("3. Is the budget ceiling of 1 agent hour right for the next batch?\n   - can skip: the raw timing table\n", ""))

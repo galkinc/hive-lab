@@ -1,0 +1,10 @@
+# Receipt template. Save as receipt.yaml inside the unit folder when the unit reaches a state
+# that the domain RULES.md lists under receipt_required_in.
+# A receipt records what happened. It has no status field: the folder the unit sits in is the state.
+date: 2026-01-01
+ref: replace-me
+contract: replace-me-001
+agent: replace-me
+notes: "replace-me: one or two sentences, facts only"
+attached_artifacts:
+  output: "./replace-me.md"

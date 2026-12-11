@@ -14,11 +14,13 @@ from typing import List
 from . import miniyaml
 from .core import (
     KEBAB_RE,
+    PLACEHOLDER_RE,
     PRIVATE_REF_RE,
     TMP_REF_RE,
     InputError,
     Report,
     load_frontmatter,
+    iter_strings,
     load_yaml_file,
     nonempty_str,
     safe_relative_path,
@@ -38,6 +40,10 @@ def check_receipt_data(data, receipt_dir: str, root: str, label: str) -> Report:
     if not isinstance(data, dict):
         report.fail(f"{label}: top level is not a mapping")
         return report
+    for text in iter_strings(data):
+        if PLACEHOLDER_RE.search(text):
+            report.fail(f"{label}: unfilled template placeholder (replace-me) in {text[:60]!r}")
+            break
     for key in RECEIPT_REQUIRED:
         if key not in data:
             report.fail(f"{label}: missing field {key}")

@@ -10,7 +10,7 @@ from __future__ import annotations
 import re
 from typing import List
 
-from .core import Report
+from .core import PLACEHOLDER_RE, Report
 
 HEADING_RE = re.compile(r"what to decide in 5 minutes", re.IGNORECASE)
 NUMBERED_RE = re.compile(r"^\s*\d+[.)]\s+\S")
@@ -21,6 +21,8 @@ FENCE_RE = re.compile(r"^\s*(```|~~~)")
 
 def check_brief(text: str, label: str = "brief") -> Report:
     report = Report()
+    if PLACEHOLDER_RE.search(text):
+        report.fail(f"{label}: unfilled template placeholder (replace-me)")
     lines = text.splitlines()
     in_fence = False
     start = None

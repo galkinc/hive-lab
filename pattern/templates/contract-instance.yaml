@@ -1,0 +1,29 @@
+# Contract instance template.
+# Copy to contracts/<type>/instances/<id>.yaml and name the file after the id.
+# Every "replace-me" must be replaced: hive-check refuses unfilled placeholders.
+# A contract may be claimed only after `hive-check contract <file>` passes (draft -> ready).
+id: replace-me-001
+type: replace-me
+status: draft
+claimed_by: null
+claimed_at: null
+error: null
+human_review_required: true
+input:
+  source: "replace-me: workspace-relative path of what to process"
+output:
+  target: "replace-me: workspace-relative path of what to produce"
+proposal:
+  hypothesis: "replace-me: one falsifiable sentence, or an explicit deliverable"
+  expected_delta:
+    value: 0
+    basis: "replace-me: the prior measurement or cited source the number comes from"
+  threshold: "replace-me: the number that separates success from failure"
+  falsification_condition: "replace-me: an observable event whose occurrence refutes the hypothesis"
+  stop_rule:
+    - "replace-me: observable early-exit event -> replace-me: exit action"
+  evidence_paths:
+    - "evidence/replace-me.md"
+  budget:
+    agent_hours: 1
+    human_minutes: 0

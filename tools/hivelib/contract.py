@@ -11,6 +11,7 @@ from typing import Any, Dict, List, Optional
 
 from .core import (
     KEBAB_RE,
+    PLACEHOLDER_RE,
     PRIVATE_REF_RE,
     TMP_REF_RE,
     Report,
@@ -219,6 +220,10 @@ def check_contract(data: Any, root: str, label: str = "contract", expected_id: O
     for key in ("input", "output"):
         if key in data and not isinstance(data[key], dict):
             report.fail(f"{key}: must be a mapping (use {{}} when empty), got {data[key]!r}")
+    for text in iter_strings(data):
+        if PLACEHOLDER_RE.search(text):
+            report.fail(f"unfilled template placeholder (replace-me) in {text[:60]!r}")
+            break
     for text in iter_strings({"input": data.get("input"), "output": data.get("output")}):
         if TMP_REF_RE.search(text):
             report.fail(f"contracts must not reference tmp/ files: {text!r}")

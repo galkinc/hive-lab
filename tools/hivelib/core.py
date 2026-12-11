@@ -12,6 +12,7 @@ from . import miniyaml
 
 KEBAB_RE = re.compile(r"^[a-z0-9][a-z0-9-]*$")
 TMP_REF_RE = re.compile(r"(^|[\\/])tmp[\\/]")
+PLACEHOLDER_RE = re.compile(r"replace-me", re.IGNORECASE)
 PRIVATE_REF_RE = re.compile(r"\.private([\\/]|$)|(^|[\\/])p-[^\\/]+$")
 
 
