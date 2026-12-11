@@ -1,0 +1,56 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: ${{ matrix.os }} / python ${{ matrix.python }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+        python: ["3.9", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+
+      - name: Unit tests (parser, validator, hive-run, patterns, example, prompts)
+        run: python -m unittest discover -s tools/tests -p "test*.py"
+
+      - name: Validator self-test
+        run: python tools/hive-check.py selftest
+
+      - name: Seed-library example is green
+        run: python tools/hive-check.py all examples/seed-library
+
+      - name: Experiments still hold (E4 with fewer rounds)
+        env:
+          HIVE_E4_ROUNDS: "20"
+        run: sh scripts/run-experiments.sh
+
+      - name: Leak sweep tests, then sweep the tree and the history
+        run: |
+          sh scripts/test-leak-sweep.sh
+          sh scripts/leak-sweep.sh --history
+
+      - name: setup.sh from a clean clone
+        run: sh scripts/test-setup.sh
+
+      - name: update.sh against two release tags
+        run: sh scripts/test-update.sh
+
+      - name: Demo runs end to end
+        run: sh scripts/demo.sh > /dev/null
