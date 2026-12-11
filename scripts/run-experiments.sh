@@ -55,7 +55,7 @@ for name in $names; do
         failed=$((failed + 1))
     fi
     if [ "$write" -eq 1 ] && [ "$status" -eq 0 ]; then
-        cp "$out" "$dir/result.md"
+        tr -d '\r' <"$out" >"$dir/result.md"
         printf '    wrote experiments/%s/result.md\n' "$name"
     fi
     rm -f "$out" "$out.err"

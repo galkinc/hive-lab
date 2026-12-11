@@ -47,7 +47,7 @@ date, the environment and the exact command.
   expected tier and staleness; a table of ten boundary cases.
 - **Result:** 0 disagreements on 1000 documents (480 unverified, 266 machine-confirmed, 254 human-reviewed; 307
   stale; 55 with a malformed field, none treated as fresh). All ten boundary cases pass. Scanning 1000 documents
-  took under two seconds.
+  took a few seconds.
 - **Verdict:** **held** for the mechanics.
 - **Limits:** the oracle and the implementation share an author, so agreement shows internal consistency, not
   correctness against the specification; the boundary table lets a reader check the key cases against SPEC.md.
@@ -76,8 +76,9 @@ date, the environment and the exact command.
 - **Setup:** 100 rounds with `--file` (status check and lock both active) and 100 rounds lock-only; 1600 claim
   attempts. Then three failure cases.
 - **Result:** exactly one winner in all 200 rounds; the log holds one start event per contract; `hive-check claims`
-  passes. In the `--file` rounds, 635 of 700 refusals came from the lock and 65 from the status check; in the
-  lock-only rounds all 700 came from the lock. The first barrier-synchronised run **found a real bug on Windows**:
+  passes. In the `--file` rounds most refusals came from the lock and the rest from the status check
+  (a late loser sees the already-updated file; the split varies from run to run, see `result.md`); in the lock-only
+  rounds all 700 refusals came from the lock. The first barrier-synchronised run **found a real bug on Windows**:
   the winner crashed when another process had the contract file open while it replaced it, and left a stale lock.
   Fixed with bounded retries and a guarded rollback, then re-run clean. Failure cases: a lock taken but not
   followed by a recorded claim is reported as a stale lock; a holder that dies while working is **not** detectable
@@ -93,7 +94,7 @@ date, the environment and the exact command.
 - **Setup:** 240 units in four states; 60 corruptions of three kinds (field edited, folder moved without updating
   the field, unit copied into a second state); 10 hand moves of units that carry no status field.
 - **Result:** 60 of 60 corruptions flagged; 0 false alarms on the untouched units; 0 of 10 hand moves of field-less
-  units flagged. `hive-check topology` took 1.6 s for 240 units.
+  units flagged. `hive-check topology` took about two seconds for 240 units.
 - **Verdict:** **held** for the guard. The 0 of 10 is by design: without a field or a history, a hand move looks
   exactly like a legitimate transition. That is the price of state-as-folder.
 - **Limits:** this measures detection only. It does not measure what each option costs in a large workspace (Q3).
