@@ -198,8 +198,9 @@ def check_closeout(closeout: Any, root: str, report: Report, require_verified: b
                 if TMP_REF_RE.search(cited) or PRIVATE_REF_RE.search(cited):
                     report.fail(f"{label}.evidence_citation: evidence may not live under tmp/ or in a private artifact ({cited})")
                 elif evidence_paths is not None and not _declared(cited, evidence_paths):
+                    declared_list = ", ".join(evidence_paths)
                     report.fail(f"{label}.evidence_citation: {cited} is not one of the pre-registered evidence_paths "
-                                f"({", ".join(evidence_paths)})")
+                                f"({declared_list})")
     hypo = [r for r in rows if r.get("field") == "hypothesis"]
     if not hypo:
         report.fail("closeout.dod: needs a row with field 'hypothesis' (the fate of the hypothesis)")
