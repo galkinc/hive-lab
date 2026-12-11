@@ -75,6 +75,6 @@ Do not skip these; each one is a rule someone will otherwise rediscover the hard
 
 ## Updating later
 
-`sh scripts/update.sh` in your workspace pulls the latest tagged release of the pattern, updates the files
+`sh .hive/update.sh` in your workspace pulls the latest tagged release of the pattern, updates the files
 the pattern manages (`tools/`, `.hive/`), leaves your files alone, and writes `<file>.hive-new` next to any
 managed file you modified. `--dry-run` shows what would change.
