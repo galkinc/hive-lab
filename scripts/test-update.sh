@@ -43,7 +43,7 @@ printf '1.0.1\n' >VERSION
 printf '\nA line added in 1.0.1 to the merge gates document.\n' >>pattern/merge-gates.md
 printf '\nA line added in 1.0.1 to the concurrency document.\n' >>pattern/concurrency.md
 printf '# Release notes template\n\nNew in 1.0.1.\n' >pattern/release-notes-template.md
-git rm -q docs/yaml-subset.md
+git rm -q pattern/receipt-schema.md
 cat >migrations/0002-record-note.sh <<'EOF'
 #!/bin/sh
 # 0002: test migration. Records that it ran. Idempotent; honours dry run.
@@ -85,7 +85,7 @@ status=0; sh "$ws/.hive/update.sh" --check >"$tmp/out" 2>&1 || status=$?
 status=0; sh "$ws/.hive/update.sh" --dry-run >"$tmp/out" 2>&1 || status=$?
 [ "$status" -eq 0 ] && ok "--dry-run exits 0" || { bad "--dry-run exits 0"; cat "$tmp/out"; }
 contains "$tmp/out" "update   .hive/pattern/merge-gates.md" && contains "$tmp/out" "add      .hive/pattern/release-notes-template.md" \
-    && contains "$tmp/out" "remove   .hive/docs/yaml-subset.md" && ok "--dry-run lists what would change" || { bad "--dry-run lists what would change"; cat "$tmp/out"; }
+    && contains "$tmp/out" "remove   .hive/pattern/receipt-schema.md" && ok "--dry-run lists what would change" || { bad "--dry-run lists what would change"; cat "$tmp/out"; }
 [ "$(tr -d ' \r\n' <"$ws/.hive/version")" = "1.0.0" ] && cmp -s "$tmp/manifest.before" "$ws/.hive/manifest" \
     && [ ! -e "$ws/.hive/migrated-0002" ] && [ ! -e "$ws/.hive/pattern/release-notes-template.md" ] \
     && ok "--dry-run changes nothing" || bad "--dry-run changes nothing"
@@ -98,7 +98,7 @@ status=0; sh "$ws/.hive/update.sh" >"$tmp/out" 2>&1 || status=$?
 [ -f "$ws/.hive/migrated-0002" ] && contains "$tmp/out" "recording migration 0002" && ok "the pending migration ran" || bad "the pending migration ran"
 contains "$ws/.hive/pattern/merge-gates.md" "added in 1.0.1" && ok "an unmodified managed file was updated" || bad "an unmodified managed file was updated"
 [ -f "$ws/.hive/pattern/release-notes-template.md" ] && ok "a new managed file was added" || bad "a new managed file was added"
-[ ! -e "$ws/.hive/docs/yaml-subset.md" ] && ok "a managed file dropped by the release was removed" || bad "a managed file dropped by the release was removed"
+[ ! -e "$ws/.hive/pattern/receipt-schema.md" ] && ok "a managed file dropped by the release was removed" || bad "a managed file dropped by the release was removed"
 cmp -s "$tmp/concurrency.mine" "$ws/.hive/pattern/concurrency.md" && ok "a locally modified managed file was kept" || bad "a locally modified managed file was kept"
 [ -f "$ws/.hive/pattern/concurrency.md.hive-new" ] && contains "$ws/.hive/pattern/concurrency.md.hive-new" "added in 1.0.1 to the concurrency" \
     && ok "the release version was written as .hive-new" || bad "the release version was written as .hive-new"
