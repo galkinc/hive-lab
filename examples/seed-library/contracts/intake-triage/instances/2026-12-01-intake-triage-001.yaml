@@ -1,0 +1,40 @@
+id: 2026-12-01-intake-triage-001
+type: intake-triage
+status: completed
+claimed_by: agent-a
+claimed_at: "2026-12-01T09:00:00Z"
+error: null
+human_review_required: false
+input:
+  lots: "artifacts/seed-donations/inbox"
+output:
+  report: "evidence/2026-12-01-intake-triage-001/report.md"
+proposal:
+  hypothesis: "Agent triage routes all 5 sample lots to the same state as the librarian's hand sort"
+  expected_delta:
+    misroutes: 0
+    basis: "the librarian's hand sort of the same 5 lots on 2026-11-30"
+  threshold: "0 lots in a different state than the hand sort"
+  falsification_condition: "any lot lands in a different state folder than the hand sort"
+  stop_rule:
+    - "a lot's unit.md cannot be read -> stop and close out as TRUNCATED"
+  evidence_paths:
+    - "evidence/2026-12-01-intake-triage-001/report.md"
+  budget:
+    agent_hours: 0.5
+    human_minutes: 0
+closeout:
+  verdict: CONFIRMED
+  dod:
+    - field: hypothesis
+      observed: "5 of 5 lots routed to the same state as the hand sort (4 accepted, 1 rejected)"
+      delta_vs_expected: "0 misroutes observed vs 0 expected"
+      result: PASS
+      evidence_citation: "evidence/2026-12-01-intake-triage-001/report.md:7"
+      verified: true
+    - field: budget
+      observed: "0.1 agent hours, 0 human minutes"
+      delta_vs_expected: "0.4 agent hours under the 0.5 ceiling"
+      result: PASS
+      evidence_citation: "evidence/2026-12-01-intake-triage-001/report.md#Cost"
+      verified: true

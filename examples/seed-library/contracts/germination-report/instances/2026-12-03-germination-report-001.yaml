@@ -1,0 +1,37 @@
+id: 2026-12-03-germination-report-001
+type: germination-report
+status: completed
+claimed_by: agent-b
+claimed_at: "2026-12-03T10:00:00Z"
+error: null
+human_review_required: false
+input:
+  lots: "artifacts/seed-donations/accepted"
+output:
+  report: "knowledge/germination-rates.md"
+proposal:
+  hypothesis: "A germination report for all 40 catalogue lots completes within 0.5 agent hours"
+  expected_delta:
+    agent_hours: 0.5
+    basis: "triage of 5 lots took 0.1 agent hours (evidence/2026-12-01-intake-triage-001/report.md#Cost)"
+  threshold: "at most 0.5 agent hours for 40 lots"
+  falsification_condition: "the run needs more than 0.5 agent hours to cover 40 lots"
+  stop_rule:
+    - "lookup tool quota reaches zero -> stop and close out as TRUNCATED"
+  evidence_paths:
+    - "evidence/2026-12-03-germination-report-001/report.md"
+  budget:
+    agent_hours: 0.5
+    human_minutes: 0
+    lookups: 20
+closeout:
+  verdict: TRUNCATED
+  resume: true
+  resume_after: "the lookup tool quota resets (source: the quota page of the lookup tool, read live before resuming)"
+  dod:
+    - field: hypothesis
+      observed: "stopped after 11 of 40 lots when the lookup tool quota reached zero"
+      delta_vs_expected: "not measured; the hypothesis was not tested"
+      result: UNTESTED
+      evidence_citation: "evidence/2026-12-03-germination-report-001/report.md#Details"
+      verified: true

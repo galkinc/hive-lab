@@ -1,0 +1,2 @@
+{"agent": "agent-a", "contract": "2026-12-01-intake-triage-001", "event": "start", "pid": 4101, "timestamp": "2026-12-01T09:00:00Z"}
+{"agent": "agent-a", "contract": "2026-12-01-intake-triage-001", "event": "end", "status": "success", "timestamp": "2026-12-01T09:06:00Z"}

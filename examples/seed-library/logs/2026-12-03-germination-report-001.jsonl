@@ -1,0 +1,2 @@
+{"agent": "agent-b", "contract": "2026-12-03-germination-report-001", "event": "start", "pid": 4207, "timestamp": "2026-12-03T10:00:00Z"}
+{"agent": "agent-b", "contract": "2026-12-03-germination-report-001", "event": "end", "status": "success", "timestamp": "2026-12-03T10:42:00Z"}

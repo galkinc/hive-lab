@@ -1,0 +1,34 @@
+id: 2026-12-04-label-rule-change-001
+type: rule-change
+status: completed
+claimed_by: agent-a
+claimed_at: "2026-12-04T09:00:00Z"
+error: null
+human_review_required: true
+input:
+  sample: "evidence/2026-12-04-label-rule-change-001/audit.md"
+output:
+  report: "evidence/2026-12-04-label-rule-change-001/trial.md"
+proposal:
+  hypothesis: "Printing the sow-by year instead of the harvest year cuts mislabelled packets in the 12-packet sample from 3 to 0"
+  expected_delta:
+    mislabelled: 0
+    basis: "3 of 12 packets were mislabelled in the 2026-12-01 audit (evidence/2026-12-04-label-rule-change-001/audit.md#Baseline)"
+  threshold: "0 of 12 packets mislabelled under the proposed rule"
+  falsification_condition: "one or more of the 12 packets is mislabelled under the proposed rule"
+  stop_rule:
+    - "a packet label cannot be matched to its lot -> stop and close out as TRUNCATED"
+  evidence_paths:
+    - "evidence/2026-12-04-label-rule-change-001/trial.md"
+  budget:
+    agent_hours: 1
+    human_minutes: 10
+closeout:
+  verdict: FALSIFIED
+  dod:
+    - field: hypothesis
+      observed: "2 of 12 packets still mislabelled under the proposed rule"
+      delta_vs_expected: "2 mislabelled vs 0 expected"
+      result: FAIL
+      evidence_citation: "evidence/2026-12-04-label-rule-change-001/trial.md#Results"
+      verified: true

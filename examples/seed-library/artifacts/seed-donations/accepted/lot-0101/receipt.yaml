@@ -1,0 +1,8 @@
+date: 2026-12-01
+ref: lot-0101
+contract: 2026-12-01-intake-triage-001
+agent: agent-a
+notes: "routed to accepted after the acceptance rule was applied to the packet labels"
+attached_artifacts:
+  unit: "./unit.md"
+  evidence: "evidence/2026-12-01-intake-triage-001/report.md"
