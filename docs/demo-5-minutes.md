@@ -19,7 +19,7 @@ $ python3 tools/hive-run.py start --contract 2026-12-12-intake-triage-002 --agen
 
 # agent-b tries to claim the same contract. One contract has one writer.
 $ python3 tools/hive-run.py start --contract 2026-12-12-intake-triage-002 --agent agent-b
-  ERROR: contract '2026-12-12-intake-triage-002' is already in process (held by 'agent-a' since 2026-12-11T12:22:58Z); one contract has one writer
+  ERROR: contract '2026-12-12-intake-triage-002' is already in process (held by 'agent-a' since 2026-12-11T13:41:02Z); one contract has one writer
 
 # agent-a announces it is done, but has written no close-out. hive-run end validates the would-be file first.
 $ python3 tools/hive-run.py end --contract 2026-12-12-intake-triage-002 --agent agent-a --file contracts/intake-triage/instances/2026-12-12-intake-triage-002.yaml
@@ -65,11 +65,11 @@ $ python3 tools/hive-check.py all .
   FAIL: contracts/rule-change/instances/2026-12-04-label-rule-change-001.yaml: flagged contract (human_review_required: true) is completed but reviews/2026-12-04-label-rule-change-001.md does not exist
   RESULT: FAIL
 
-# Staleness is a comparison, not a judgement. Look at the knowledge documents five years from now.
-$ python3 tools/hive-check.py trust knowledge --now 2031-01-01T00:00:00Z
-  FAIL: knowledge/germination-rates.md: stale (stale_after 2029-06-01T00:00:00Z <= now 2031-01-01T00:00:00Z); re-check it
-  FAIL: knowledge/label-rule.md: stale (stale_after 2029-01-01T00:00:00Z <= now 2031-01-01T00:00:00Z); re-check it
-  FAIL: knowledge/seed-storage-guidelines.md: stale (stale_after 2029-01-01T00:00:00Z <= now 2031-01-01T00:00:00Z); re-check it
+# Staleness is a comparison, not a judgement. Look at the knowledge documents as they will be in 2040.
+$ python3 tools/hive-check.py trust knowledge --now 2040-01-01T00:00:00Z
+  FAIL: knowledge/germination-rates.md: stale (stale_after 2035-06-01T00:00:00Z <= now 2040-01-01T00:00:00Z); re-check it
+  FAIL: knowledge/label-rule.md: stale (stale_after 2035-01-01T00:00:00Z <= now 2040-01-01T00:00:00Z); re-check it
+  FAIL: knowledge/seed-storage-guidelines.md: stale (stale_after 2035-01-01T00:00:00Z <= now 2040-01-01T00:00:00Z); re-check it
   INFO: knowledge/germination-rates.md: tier=machine-confirmed, stale
   INFO: knowledge/label-rule.md: tier=unverified, stale
   INFO: knowledge/seed-storage-guidelines.md: tier=human-reviewed, stale
