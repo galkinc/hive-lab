@@ -31,10 +31,14 @@ separate processes. The experiment E4 starts 8 processes at once, five rounds, a
 - **Distributed writers.** Agents on different machines sharing a synced folder or a git remote can both
   believe they hold a contract. Network file systems may not honour exclusive create. This is untested
   and listed as an open question.
-- **A crashed holder.** If a process dies after `start`, the lock stays. `hive-check claims` reports it as
-  a stale lock; releasing it is a human decision (delete the marker, record why in `journal/decisions/`).
-  There is no automatic timeout, because guessing wrongly would create exactly the double claim the rule
-  exists to prevent.
+- **A crashed holder.** Two cases. If a process dies after taking the lock but before the claim is recorded in
+  the contract file, the lock is orphaned and `hive-check claims` reports a stale lock (E4 simulates this).
+  If a holder dies *while working*, everything looks like a live holder: the lock, the log and the `claimed`
+  status are all present, and nothing mechanical can tell the difference. Compare `claimed_at` with what you
+  expect and ask the agent's operator. Releasing a lock is a human decision (delete the marker, record why in
+  `journal/decisions/`). There is no automatic timeout, because guessing wrongly would create exactly the
+  double claim the rule exists to prevent. `hive-run start` also rolls its own lock back if it fails before the
+  claim is recorded, so an error in the tool itself does not leave an orphan.
 - **Writers outside `hive-run`.** A contract claimed by editing the YAML by hand has no lock. The check
   prints a note for it; it cannot prevent it.
 - **Concurrent edits to other files.** Different contracts may run in parallel because they write to

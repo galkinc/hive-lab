@@ -12,7 +12,8 @@ workspace by `scripts/setup.sh`.
 | 2 | usage or input error (missing file, bad option) |
 
 The last line of `hive-check` output is always `RESULT: PASS` or `RESULT: FAIL`. Problems print as
-`FAIL: <where>: <what>`; informational lines as `NOTE:` and `OK:`.
+`FAIL: <where>: <what>`. `OK:` lines say what passed, `INFO:` lines carry per-item facts that are not verdicts
+(such as a document's trust tier), and `NOTE:` lines are advice (a draft that is not ready yet, a claim without a lock).
 
 ## hive-check
 

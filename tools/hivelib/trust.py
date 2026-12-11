@@ -142,7 +142,7 @@ def check_trust(paths: List[str], now: Optional[dt.datetime] = None, min_tier: O
                 freshness = "stale_after malformed"
             else:
                 freshness = "stale" if result["stale"] else ("fresh" if result["stale"] is False else "no stale_after")
-            report.ok(f"{label}: tier={result['tier']}, {freshness}")
+            report.info(f"{label}: tier={result['tier']}, {freshness}")
     if examined == 0:
         report.note("no knowledge documents with trust or lifecycle frontmatter found")
     return report

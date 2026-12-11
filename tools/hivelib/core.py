@@ -27,6 +27,7 @@ class Report:
         self.errors: List[str] = []
         self.oks: List[str] = []
         self.notes: List[str] = []
+        self.infos: List[str] = []
 
     def fail(self, message: str) -> None:
         self.errors.append(message)
@@ -37,6 +38,10 @@ class Report:
     def note(self, message: str) -> None:
         self.notes.append(message)
 
+    def info(self, message: str) -> None:
+        """A per-item line that is not a verdict (for example a document's trust tier)."""
+        self.infos.append(message)
+
     @property
     def passed(self) -> bool:
         return not self.errors
@@ -45,6 +50,7 @@ class Report:
         self.errors.extend(prefix + e for e in other.errors)
         self.oks.extend(prefix + o for o in other.oks)
         self.notes.extend(prefix + n for n in other.notes)
+        self.infos.extend(prefix + i for i in other.infos)
 
     def emit(self, out=print) -> int:
         for n in self.notes:
@@ -53,6 +59,8 @@ class Report:
             out(f"FAIL: {e}")
         for o in self.oks:
             out(f"OK: {o}")
+        for i in self.infos:
+            out(f"INFO: {i}")
         out("RESULT: PASS" if self.passed else "RESULT: FAIL")
         return 0 if self.passed else 1
 

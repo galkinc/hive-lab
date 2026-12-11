@@ -209,7 +209,7 @@ def main():
         scan_seconds = time.time() - scan_started
         tiers, flags, failures = {}, {}, {}
         for line in out.splitlines():
-            m = re.match(r"OK: (?:.*[\\/])?(fact-\d+\.md): tier=([a-z-]+), (fresh|stale|no stale_after|stale_after malformed)", line)
+            m = re.match(r"INFO: (?:.*[\\/])?(fact-\d+\.md): tier=([a-z-]+), (fresh|stale|no stale_after|stale_after malformed)", line)
             if m:
                 tiers[m.group(1)] = m.group(2)
                 flags[m.group(1)] = m.group(3)
