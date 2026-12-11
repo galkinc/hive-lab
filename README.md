@@ -87,7 +87,7 @@ repository reproduces it (`sh scripts/run-experiments.sh`); the evidence column 
 | Two executors with no shared code can run one contract with unchanged tools | verified on a proxy only (scripts, not agents) | E3 |
 | A claim is exclusive when 8 processes race on one host | verified here, on Windows and on Linux (CI, 20 rounds); macOS not tested | E4 |
 | A status field that disagrees with its folder is caught | verified here | E5 |
-| `setup.sh` and `update.sh` work from a clean clone, are idempotent, and leave files you changed alone (a modified managed file gets the release version beside it as `.hive-new`) | tested on Windows (Git Bash, Python 3.9 and 3.14) and on Linux in CI (Ubuntu 24.04, Python 3.9 and 3.13); macOS not tested | `scripts/test-setup.sh`, `scripts/test-update.sh` |
+| `setup.sh` and `update.sh` work from a clean clone, are idempotent, and leave files you changed alone (a modified managed file gets the release version beside it as `.hive-new`) | verified here on Windows (Git Bash, Python 3.9 and 3.14) and on Linux in CI (Ubuntu 24.04, Python 3.9 and 3.13); macOS not tested | `scripts/test-setup.sh`, `scripts/test-update.sh` |
 | The validator detects a claim that is false but well-formed | **no**: it checks computability only | E3 control |
 | A holder that crashed while working can be told from a live one | **no** | E4 |
 | Any real agent harness can follow the protocol from the prompt | hypothesis | `prompts/generic.md` is unrun |
