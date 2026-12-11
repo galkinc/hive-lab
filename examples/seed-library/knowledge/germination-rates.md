@@ -4,7 +4,7 @@ description: "Germination rates for the first 11 catalogue lots (fictional, part
 generated: { by: "agent-b/1.0", at: "2026-12-03T10:40:00Z" }
 verified:
   - { by: "process:rate-recompute", at: "2026-12-03T11:00:00Z" }
-stale_after: "2029-06-01T00:00:00Z"
+stale_after: "2035-06-01T00:00:00Z"
 ---
 # Germination rates (partial)
 

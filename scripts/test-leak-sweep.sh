@@ -7,6 +7,8 @@ here=$(cd "$(dirname "$0")" && pwd)
 sweep="$here/leak-sweep.sh"
 tmp=$(mktemp -d "${TMPDIR:-/tmp}/hive-leak-test.XXXXXX")
 trap 'rm -rf "$tmp"' EXIT
+trap 'exit 130' INT
+trap 'exit 143' HUP TERM
 pass=0
 failed=0
 
@@ -79,7 +81,12 @@ fresh
 status=0; run_sweep "$tmp/tree" --denylist "$tmp/denylist.txt" || status=$?
 expect "denylist on clean tree passes" 0 "$status"
 
-# 5. usage errors
+# 5. --history outside a git repository must not pretend to have scanned
+fresh
+status=0; run_sweep "$tmp/tree" --history || status=$?
+[ "$status" -eq 2 ] && grep -q "not a git repository" "$tmp/out" && ok "--history outside git is an error, not a pass" || bad "--history outside git is an error, not a pass"
+
+# 6. usage errors
 status=0; sh "$sweep" --root "$tmp/does-not-exist" >/dev/null 2>&1 || status=$?
 expect "missing root is a usage error" 2 "$status"
 

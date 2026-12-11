@@ -120,35 +120,25 @@ def _read_marker(marker: str) -> dict:
         return {}
 
 
+def _load_contract(path: str, cid: str):
+    """Read a contract file for claiming or ending. Returns (text, data, error message)."""
+    text = _read_retry(path)
+    try:
+        data = miniyaml.loads(text)
+    except miniyaml.YamlError as exc:
+        return text, None, f"{path}: {exc}"
+    if not isinstance(data, dict) or data.get("id") != cid:
+        return text, None, f"{path} does not describe contract {cid!r} (its id is {data.get('id') if isinstance(data, dict) else None!r})"
+    return text, data, None
+
+
 def cmd_start(args, root: str) -> int:
     cid = args.contract
     work, marker, log_path = _paths(root, cid)
-    contract_text = None
-    if args.file:
-        contract_text = _read_retry(args.file)
-        try:
-            data = miniyaml.loads(contract_text)
-        except miniyaml.YamlError as exc:
-            print(f"ERROR: {args.file}: {exc}")
-            return 1
-        if not isinstance(data, dict) or data.get("id") != cid:
-            print(f"ERROR: {args.file} does not describe contract {cid!r}")
-            return 1
-        if data.get("status") != "ready":
-            print(f"ERROR: contract {cid!r} is {data.get('status')!r}; only a ready contract can be claimed")
-            return 1
-        report = check_contract(data, root, args.file)
-        if not report.passed:
-            for message in report.errors:
-                print(f"FAIL: {message}")
-            print("ERROR: the contract does not pass hive-check; fix it before claiming")
-            return 1
-        if data.get("human_review_required") is True and not args.human_ok:
-            print(f"ERROR: contract {cid!r} has human_review_required: true. Get the human's explicit go-ahead, "
-                  "then rerun with --human-ok")
-            return 1
     os.makedirs(work, exist_ok=True)
     started = _now()
+    # 1. Take the lock FIRST. Everything below runs while this process is the only writer, so a late claimant
+    #    that read a stale copy of the file can never overwrite a contract somebody else already finished.
     try:
         fd = os.open(marker, os.O_CREAT | os.O_EXCL | os.O_WRONLY)
     except FileExistsError:
@@ -159,20 +149,45 @@ def cmd_start(args, root: str) -> int:
     with os.fdopen(fd, "w", encoding="utf-8") as handle:
         handle.write(json.dumps({"agent": args.agent, "started_at": started, "pid": os.getpid()}))
     try:
-        if contract_text is not None:
+        updated = None
+        if args.file:
+            text, data, problem = _load_contract(args.file, cid)
+            if problem:
+                _remove_marker(marker)
+                print(f"ERROR: {problem}")
+                return 1
+            if data.get("status") != "ready":
+                _remove_marker(marker)
+                print(f"ERROR: contract {cid!r} is {data.get('status')!r}; only a ready contract can be claimed")
+                return 1
+            report = check_contract(data, root, args.file)
+            if not report.passed:
+                _remove_marker(marker)
+                for message in report.errors:
+                    print(f"FAIL: {message}")
+                print("ERROR: the contract does not pass hive-check; fix it before claiming")
+                return 1
+            if data.get("human_review_required") is True and not args.human_ok:
+                _remove_marker(marker)
+                print(f"ERROR: contract {cid!r} has human_review_required: true. Get the human's explicit go-ahead, "
+                      "then rerun with --human-ok")
+                return 1
             try:
-                updated = set_top_level_fields(contract_text, {"status": "claimed", "claimed_by": args.agent, "claimed_at": started})
+                updated = set_top_level_fields(text, {"status": "claimed", "claimed_by": args.agent, "claimed_at": started})
                 _atomic_write(args.file, updated)
             except (InputError, OSError) as exc:
                 _remove_marker(marker)
                 print(f"ERROR: could not record the claim in {args.file}: {exc}")
                 return 1
-        _log(log_path, {"event": "start", "contract": cid, "agent": args.agent, "timestamp": started, "pid": os.getpid()})
+        _log(log_path, {"event": "start", "contract": cid, "agent": args.agent, "timestamp": started, "pid": os.getpid(),
+                        "validated": bool(args.file)})
     except BaseException:
         _remove_marker(marker)  # never leave a lock behind when the claim could not be completed
         raise
     print(f"Contract '{cid}' started by {args.agent}")
     print(f"Work directory: {os.path.relpath(work, root).replace(os.sep, '/')}")
+    if not args.file:
+        print("WARNING: no --file given, so the contract file was not checked or updated; the lock is the only record")
     return 0
 
 
@@ -183,15 +198,25 @@ def cmd_end(args, root: str) -> int:
         print(f"ERROR: contract {cid!r} is not in process")
         return 1
     holder = _read_marker(marker)
-    if args.agent and holder.get("agent") and holder["agent"] != args.agent:
+    if holder.get("agent") and holder["agent"] != args.agent:
         print(f"ERROR: contract {cid!r} is held by {holder['agent']!r}, not {args.agent!r}; only the holder can end it")
         return 1
     if args.status == "error" and not nonempty_str(args.error):
         print("ERROR: --status error needs --error with a one-line reason")
         return 2
     final = "completed" if args.status == "success" else "failed"
+    validated = False
     if args.file:
-        text = _read_retry(args.file)
+        text, data, problem = _load_contract(args.file, cid)
+        if problem:
+            print(f"ERROR: {problem}")
+            return 1
+        if data.get("status") != "claimed":
+            print(f"ERROR: contract {cid!r} is {data.get('status')!r} in {args.file}; only a claimed contract can be ended")
+            return 1
+        if data.get("claimed_by") != args.agent:
+            print(f"ERROR: {args.file} says the contract was claimed by {data.get('claimed_by')!r}, not {args.agent!r}")
+            return 1
         updates = {"status": final, "error": None if final == "completed" else args.error}
         try:
             updated = set_top_level_fields(text, updates)
@@ -207,15 +232,19 @@ def cmd_end(args, root: str) -> int:
                   f"{final}; the lock is kept. Fix it (for example add the close-out block) and run end again")
             return 1
         _atomic_write(args.file, updated)
-    _remove_marker(marker)
-    event = {"event": "end", "contract": cid, "agent": args.agent or holder.get("agent"), "status": args.status,
-             "timestamp": _now()}
+        validated = True
+    event = {"event": "end", "contract": cid, "agent": args.agent, "status": args.status, "timestamp": _now(),
+             "validated": validated}
     if args.error:
         event["error"] = args.error
+    # Log the end BEFORE releasing the lock: once the lock is free another agent may start, and its start event must
+    # come after this end event or the log would show a double claim that never happened.
     _log(log_path, event)
+    _remove_marker(marker)
     print(f"Contract '{cid}' ended: {final}")
+    if not validated:
+        print("WARNING: no --file given, so the contract file was not checked or updated")
     return 0
-
 
 def cmd_status(args, root: str) -> int:
     _, marker, _ = _paths(root, args.contract)
@@ -235,7 +264,7 @@ def build_parser() -> argparse.ArgumentParser:
         p.add_argument("--contract", "-c", required=True, help="contract id (the kebab-case id of the instance)")
         p.add_argument("--root", help="workspace root (default: nearest AGENTS.md or .hive, else the current directory)")
         if name in ("start", "end"):
-            p.add_argument("--agent", "-a", required=(name == "start"), help="agent name recorded in the lock and the log")
+            p.add_argument("--agent", "-a", required=True, help="agent name recorded in the lock and the log")
             p.add_argument("--file", "-f", help="contract YAML to update (status, claim fields) and validate")
         if name == "start":
             p.add_argument("--human-ok", action="store_true", help="the human gave the go-ahead for a human_review_required contract")

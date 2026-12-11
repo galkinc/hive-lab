@@ -37,19 +37,19 @@ class ExampleTests(unittest.TestCase):
             handle.write(text.replace(old, new, 1))
 
     def test_pristine_example_is_green(self):
-        code, out = self.run_all()
+        code, out = self.run_all("--now", "2026-12-11T00:00:00Z")
         self.assertEqual(code, 0, out)
         self.assertIn("3 contract(s) checked", out)
 
     def test_every_document_has_the_expected_trust_tier(self):
-        code, out = fx.run_cli(["trust", self.path("knowledge")])
+        code, out = fx.run_cli(["trust", self.path("knowledge"), "--now", "2026-12-11T00:00:00Z"])
         self.assertEqual(code, 0, out)
         self.assertIn("seed-storage-guidelines.md: tier=human-reviewed", out)
         self.assertIn("germination-rates.md: tier=machine-confirmed", out)
         self.assertIn("label-rule.md: tier=unverified", out)
 
     def test_all_knowledge_goes_stale_in_the_far_future(self):
-        code, out = self.run_all("--now", "2031-01-01T00:00:00Z")
+        code, out = self.run_all("--now", "2040-01-01T00:00:00Z")
         self.assertEqual(code, 1)
         self.assertEqual(out.count("stale (stale_after"), 3, out)
 

@@ -39,7 +39,7 @@ logs/                               run logs written by hive-run
    skip-list) and the decision in `journal/decisions/`. Delete the review file and re-run step 1 to watch it fail.
 
 5. **See trust and freshness.** `python3 tools/hive-check.py trust examples/seed-library/knowledge` prints one tier per
-   document: human-reviewed, machine-confirmed, unverified. Add `--now 2030-01-01T00:00:00Z` to see every document go stale.
+   document: human-reviewed, machine-confirmed, unverified. Add `--now 2040-01-01T00:00:00Z` to see every document go stale.
 
 ## Break it on purpose
 
@@ -60,4 +60,4 @@ Copy the directory and try one of these; each makes `hive-check all` fail with a
   `hive-run` and `hive-check` against a temporary copy.
 - Scripts (reader, processor, finalizer). A live domain would have them; the data here is fixed.
 - Anything about real performance. The numbers are invented for the illustration.
-- The dates of `stale_after` in `knowledge/` are set years ahead so the example stays green; use `--now` to see staleness.
+- The `stale_after` dates in `knowledge/` are set in 2035 so the example stays green for years; the example will start to report stale documents from 2035-01-01. Use `--now` to see staleness earlier.

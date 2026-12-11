@@ -7,7 +7,7 @@
 #   * creates the folder topology (contracts, artifacts, knowledge, evidence, reviews, journal, logs, ...)
 #   * installs the managed files: tools/ (hive-check, hive-run), .hive/pattern, .hive/templates,
 #     .hive/prompts, .hive/docs, .hive/update.sh
-#   * creates the files you own, only if they are missing: AGENTS.md, .gitignore
+#   * creates the files you own, only if they are missing: AGENTS.md, .gitignore (an existing one is left alone)
 #   * records .hive/version, .hive/schema, .hive/source and .hive/manifest (sha256 of managed files)
 #   * runs pending migrations (migrations/NNNN-*.sh) when the workspace is older than this release
 #   * runs the validator self-test and a whole-workspace check, then prints next steps
@@ -129,7 +129,12 @@ old_version=""
 old_schema=0
 if [ -f "$ws/.hive/version" ]; then
     old_version=$(tr -d ' \r\n' <"$ws/.hive/version")
-    old_schema=$(tr -d ' \r\n' <"$ws/.hive/schema" 2>/dev/null || printf 0)
+    if [ -f "$ws/.hive/schema" ]; then
+        old_schema=$(tr -d ' \r\n' <"$ws/.hive/schema")
+    fi
+    case "$old_schema" in
+        ""|*[!0-9]*) old_schema=0 ;;
+    esac
 fi
 new_schema=1
 for migration in "$src"/migrations/[0-9][0-9][0-9][0-9]-*.sh; do
@@ -276,7 +281,10 @@ done <"$list"
 if [ -f "$old_manifest" ]; then
     while read -r hash rel; do
         [ -n "${rel:-}" ] || continue
-        if ! grep -q "|$rel\$" "$list"; then
+        case "$rel" in
+            /*|*..*) info "skip     $rel (unsafe path in the manifest)"; continue ;;
+        esac
+        if ! awk -F'|' -v r="$rel" '$2 == r { found = 1 } END { exit !found }' "$list"; then
             if [ -f "$ws/$rel" ] && [ "$(hash_file "$ws/$rel")" = "$hash" ]; then
                 info "remove   $rel (no longer part of the release)"
                 [ "$dry_run" -eq 1 ] || rm -f "$ws/$rel"
@@ -314,11 +322,9 @@ if [ ! -e "$ws/.gitignore" ]; then
     n_created=$((n_created + 1))
 else
     info "exists   .gitignore (left alone)"
-fi
-if [ ! -e "$ws/.gitattributes" ]; then
-    info "create   .gitattributes"
-    [ "$dry_run" -eq 1 ] || printf '%s\n' '* text=auto eol=lf' >"$ws/.gitattributes"
-    n_created=$((n_created + 1))
+    if ! grep -q '^tmp/' "$ws/.gitignore"; then
+        info "NOTE: add these lines to your .gitignore: tmp/  *.private/  p-*  (scratch space and private artifacts must not be committed)"
+    fi
 fi
 
 # ---------------------------------------------------------------------------------------------
@@ -330,6 +336,8 @@ if [ -z "$source_url" ] && command -v git >/dev/null 2>&1; then
     source_url=$(git -C "$src" config --get remote.origin.url 2>/dev/null || true)
 fi
 [ -n "$source_url" ] || source_url="https://github.com/galkinc/hive-lab.git"
+# never record credentials: drop any user[:password]@ part of a URL
+source_url=$(printf '%s' "$source_url" | sed 's|^\([A-Za-z][A-Za-z0-9+.-]*://\)[^/@]*@|\1|')
 if [ "$dry_run" -eq 0 ]; then
     sort -k2 "$new_manifest" >"$ws/.hive/manifest"
     printf '%s\n' "$version" >"$ws/.hive/version"
@@ -350,8 +358,18 @@ fi
 # ---------------------------------------------------------------------------------------------
 if [ "$run_selftest" -eq 1 ] && [ "$dry_run" -eq 0 ]; then
     step "Verifying the installation"
-    (cd "$ws" && "$py" tools/hive-check.py selftest | tail -n 2) || fail "the validator self-test failed"
-    (cd "$ws" && "$py" tools/hive-check.py all . | tail -n 1) || fail "the workspace check failed"
+    if (cd "$ws" && "$py" tools/hive-check.py selftest >"$tmpdir/selftest.out" 2>&1); then
+        tail -n 2 "$tmpdir/selftest.out" | sed 's/^/    /'
+    else
+        tail -n 20 "$tmpdir/selftest.out" | sed 's/^/    | /'
+        fail "the validator self-test failed"
+    fi
+    if (cd "$ws" && "$py" tools/hive-check.py all . >"$tmpdir/all.out" 2>&1); then
+        tail -n 1 "$tmpdir/all.out" | sed 's/^/    /'
+    else
+        tail -n 20 "$tmpdir/all.out" | sed 's/^/    | /'
+        fail "the workspace check failed"
+    fi
 fi
 
 step "Summary"

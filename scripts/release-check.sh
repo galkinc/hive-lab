@@ -22,6 +22,7 @@ if [ -n "$denylist" ] && [ ! -f "$denylist" ]; then
     echo "denylist not found: $denylist" >&2
     exit 2
 fi
+[ -z "$denylist" ] || denylist="$(cd "$(dirname "$denylist")" && pwd)/$(basename "$denylist")"   # absolute: the checks cd
 
 py=""
 for candidate in "${HIVE_PYTHON:-}" python3 python; do
@@ -36,6 +37,8 @@ export HIVE_PYTHON="$py"
 
 tmp=$(mktemp -d "${TMPDIR:-/tmp}/hive-release.XXXXXX")
 trap 'rm -rf "$tmp"' EXIT
+trap 'exit 130' INT
+trap 'exit 143' HUP TERM
 failed=0
 passed=0
 

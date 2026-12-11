@@ -377,6 +377,13 @@ def contract_cases() -> List[Tuple[str, int, Dict[str, Any]]]:
         ("contract references tmp/", 1, _set_path(ready, "input.items", "tmp/scratch/items.json")),
         ("contract references a private artifact folder", 1, _set_path(ready, "input.items", "artifacts/demo.private/notes")),
         ("contract references a p- file", 1, _set_path(ready, "input.items", "artifacts/demo/p-notes.md")),
+        ("close-out: citation to a file that is not a declared evidence path", 1, _set_path(
+            completed, "closeout.dod.0.evidence_citation", "contracts/demo/CONTRACT.md:1")),
+        ("evidence path under tmp/", 1, _set_path(ready, "proposal.evidence_paths", ["tmp/result.md"])),
+        ("evidence path in a private folder", 1, _set_path(ready, "proposal.evidence_paths", ["evidence.private/result.md"])),
+        ("evidence declared as a folder, citation inside it", 0, _set_path(_set_path(
+            completed, "proposal.evidence_paths", ["evidence/"]), "closeout.dod.0.evidence_citation", "evidence/result.md:3")),
+        ("type does not match its folder", 1, _set_path(ready, "type", "other-type")),
     ]
     for key in ("field", "observed", "delta_vs_expected", "result", "evidence_citation", "verified"):
         cases.append((f"close-out row missing {key}", 1, _delete_path(completed, f"closeout.dod.0.{key}")))
@@ -427,6 +434,13 @@ def run_selftest(verbose: bool = False) -> int:
         transition("claimed_at changed after the claim", 1, claimed, _set_path(completed, "claimed_at", "2026-12-03T10:00:00Z"))
         transition("id changed", 1, ready, _set_path(claimed, "id", "demo-002"))
         transition("type changed", 1, ready, _set_path(claimed, "type", "other"))
+        transition("review flag flipped after the claim", 1, _set_path(ready, "human_review_required", True),
+                   _set_path(claimed, "human_review_required", False))
+        transition("input changed after the contract left draft", 1, ready, _set_path(claimed, "input.items", "somewhere/else"))
+        transition("output changed after the contract left draft", 1, ready, _set_path(claimed, "output.report", "somewhere/else.md"))
+        transition("a completed contract may not change", 1, completed, _set_path(completed, "closeout.dod.0.observed", "something else"))
+        transition("a completed contract unchanged is fine", 0, completed, completed)
+        transition("a failed contract may not change", 1, base_contract("failed"), _set_path(base_contract("failed"), "error", "another reason"))
 
         # --- closeout (merge gate on the close-out block alone) ---
         path = contract_path(ws)
@@ -486,6 +500,9 @@ def run_selftest(verbose: bool = False) -> int:
         topo = make_topology_workspace(os.path.join(td, "topo6"))
         write(os.path.join(topo, "artifacts", "intake", "done", "unit-b", "receipt.yaml"), to_yaml(base_receipt() | {"status": "done"}))
         suite.expect("topology: receipt with a status field", 1, ["topology", topo])
+        topo = make_topology_workspace(os.path.join(td, "topo7"))
+        write(os.path.join(topo, "artifacts", "intake", "inbox", "stray-note.md"), "loose file\n")
+        suite.expect("topology: a loose file in a state folder is refused", 1, ["topology", topo])
 
         # --- trust (OKF v0.3 semantics) ---
         kb = os.path.join(td, "kb")
@@ -589,6 +606,12 @@ def run_selftest(verbose: bool = False) -> int:
         claims_case("claimed_by differs from the log's holder", 1, "claimed", events(("start", "agent-b")), marker_present=True)
         claims_case("stale lock marker on a completed contract", 1, "completed", events(("start", "agent-a"), ("end", "agent-a")), marker_present=True)
         claims_case("malformed log line", 1, "completed", "not json\n")
+        write(cpath, to_yaml(base_contract("completed")))
+        os.makedirs(os.path.dirname(log), exist_ok=True)
+        with open(log, "wb") as handle:
+            handle.write(b"\xff\xfe not utf-8 \x80\n")
+        suite.expect("claims: a run log that is not UTF-8 is a failure, not a crash", 1, ["claims", claims_ws])
+        os.remove(log)
         write(cpath, to_yaml(base_contract("ready")))
         for stale in (log, marker):
             if os.path.exists(stale):
@@ -616,6 +639,18 @@ def run_selftest(verbose: bool = False) -> int:
         draft = _set_path(_delete_path(base_contract("ready"), "proposal.threshold"), "status", "draft")
         write(contract_path(full, "demo-002"), to_yaml(_set_path(draft, "id", "demo-002")))
         suite.expect("all: an incomplete draft is a note, not a failure", 0, ["all", full, "--now", CHECKED_NOW])
+        os.remove(contract_path(full, "demo-002"))
+        demoted = _set_path(_set_path(base_contract("completed"), "status", "draft"), "proposal.hypothesis", "")
+        write(contract_path(full, "demo-001"), to_yaml(demoted))
+        suite.expect("all: a completed contract demoted to draft is not excused", 1, ["all", full, "--now", CHECKED_NOW])
+        write(contract_path(full, "demo-001"), to_yaml(base_contract("completed")))
+        write(os.path.join(full, "contracts", "demo", "instances", "demo-009.yml"), "id: demo-009\n")
+        suite.expect("all: a .yml instance file is refused, not ignored", 1, ["all", full, "--now", CHECKED_NOW])
+        os.remove(os.path.join(full, "contracts", "demo", "instances", "demo-009.yml"))
+        write(contract_path(full, "demo-003"), to_yaml(_set_path(_set_path(base_contract("ready"), "id", "demo-003"), "type", "other-type")))
+        suite.expect("all: a contract whose type differs from its folder", 1, ["all", full, "--now", CHECKED_NOW])
+        os.remove(contract_path(full, "demo-003"))
+        suite.expect("all: green again after the fixes", 0, ["all", full, "--now", CHECKED_NOW])
 
         # --- usage ---
         suite.expect("usage: no command", 2, [])

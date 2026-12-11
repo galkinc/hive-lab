@@ -155,6 +155,9 @@ def check_topology(root: str) -> Report:
             state_dir = os.path.join(domain_dir, state)
             if not os.path.isdir(state_dir):
                 continue
+            for entry in sorted(os.listdir(state_dir)):
+                if os.path.isfile(os.path.join(state_dir, entry)) and entry != ".gitkeep":
+                    report.fail(f"{label}/{state}/{entry}: a loose file in a state folder; units are folders, so this file is never checked")
             for unit in sorted(d for d in os.listdir(state_dir)
                                if os.path.isdir(os.path.join(state_dir, d)) and not d.startswith(".")):
                 checked_units += 1

@@ -25,22 +25,26 @@ def contract_files(root: str) -> List[str]:
 
 def read_events(path: str, report: Report, label: str) -> List[dict]:
     events: List[dict] = []
-    with open(path, "r", encoding="utf-8") as handle:
-        for number, line in enumerate(handle, start=1):
-            line = line.strip()
-            if not line:
-                continue
-            try:
-                event = json.loads(line)
-            except ValueError:
-                report.fail(f"{label}:{number}: not valid JSON")
-                continue
-            if not isinstance(event, dict) or event.get("event") not in ("start", "end"):
-                report.fail(f"{label}:{number}: event must be a JSON object with event: start|end")
-                continue
-            events.append(event)
+    try:
+        with open(path, "r", encoding="utf-8") as handle:
+            lines = handle.read().splitlines()
+    except (UnicodeDecodeError, OSError) as exc:
+        report.fail(f"{label}: cannot read the run log ({exc.__class__.__name__}); it must be UTF-8 JSON lines")
+        return events
+    for number, line in enumerate(lines, start=1):
+        line = line.strip()
+        if not line:
+            continue
+        try:
+            event = json.loads(line)
+        except ValueError:
+            report.fail(f"{label}:{number}: not valid JSON")
+            continue
+        if not isinstance(event, dict) or event.get("event") not in ("start", "end"):
+            report.fail(f"{label}:{number}: event must be a JSON object with event: start|end")
+            continue
+        events.append(event)
     return events
-
 
 def check_claims(root: str) -> Report:
     report = Report()

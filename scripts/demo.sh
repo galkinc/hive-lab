@@ -24,6 +24,8 @@ done
 
 work=$(mktemp -d "${TMPDIR:-/tmp}/hive-demo.XXXXXX")
 trap 'rm -rf "$work"' EXIT
+trap 'exit 130' INT
+trap 'exit 143' HUP TERM
 cp -R "$here/examples/seed-library" "$work/seed-library"
 mkdir -p "$work/seed-library/tools"
 cp "$here/tools/hive-check.py" "$here/tools/hive-run.py" "$work/seed-library/tools/"
@@ -145,8 +147,8 @@ mv reviews/2026-12-04-label-rule-change-001.md brief.hold
 runfilter 'FAIL|RESULT' python3 tools/hive-check.py all .
 mv brief.hold reviews/2026-12-04-label-rule-change-001.md
 
-say "Staleness is a comparison, not a judgement. Look at the knowledge documents five years from now."
-runfilter 'stale|tier|RESULT' python3 tools/hive-check.py trust knowledge --now 2031-01-01T00:00:00Z
+say "Staleness is a comparison, not a judgement. Look at the knowledge documents as they will be in 2040."
+runfilter 'stale|tier|RESULT' python3 tools/hive-check.py trust knowledge --now 2040-01-01T00:00:00Z
 
 say "Back to normal."
 runfilter 'RESULT' python3 tools/hive-check.py all .

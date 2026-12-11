@@ -6,6 +6,8 @@ set -eu
 here=$(cd "$(dirname "$0")/.." && pwd)
 tmp=$(mktemp -d "${TMPDIR:-/tmp}/hive-test-setup.XXXXXX")
 trap 'rm -rf "$tmp"' EXIT
+trap 'exit 130' INT
+trap 'exit 143' HUP TERM
 pass=0
 failed=0
 
@@ -73,7 +75,7 @@ done
 
 # the constitution points at files that exist
 missing=0
-for rel in $(grep -o '\.hive/\(pattern\|templates\)/[a-z-]*\.[a-z]*' "$ws/AGENTS.md" | sort -u); do
+for rel in $(grep -oE '\.hive/(pattern|templates)/[a-z-]+\.[a-z]+' "$ws/AGENTS.md" | sort -u); do
     [ -e "$ws/$rel" ] || { missing=1; echo "  AGENTS.md names $rel, which does not exist"; }
 done
 [ "$missing" -eq 0 ] && ok "AGENTS.md only names files that exist" || bad "AGENTS.md only names files that exist"
@@ -103,6 +105,30 @@ rm "$ws/tools/hivelib/cli.py"
 status=0; sh "$setup" "$ws" >"$tmp/out" 2>&1 || status=$?
 [ "$status" -eq 0 ] && [ -f "$ws/tools/hivelib/cli.py" ] && ok "a deleted managed file is restored" || bad "a deleted managed file is restored"
 
+# --- a failing validator makes setup fail ---
+git clone -q "$here" "$tmp/clone-broken"
+printf 'import sys\nsys.exit(1)\n' >"$tmp/clone-broken/tools/hive-check.py"
+status=0; sh "$tmp/clone-broken/scripts/setup.sh" "$tmp/ws-broken" >"$tmp/out" 2>&1 || status=$?
+[ "$status" -ne 0 ] && contains "$tmp/out" "self-test failed" && ok "a failing validator self-test fails the setup" || { bad "a failing validator self-test fails the setup"; tail -n 5 "$tmp/out"; }
+
+# --- credentials are never recorded ---
+status=0; HIVE_SOURCE_URL="https://someone:topsecret@example.com/x/hive-lab.git" sh "$setup" --no-selftest "$tmp/ws-cred" >"$tmp/out" 2>&1 || status=$?
+[ "$status" -eq 0 ] && ! grep -rq "topsecret" "$tmp/ws-cred/.hive" "$tmp/out" && contains "$tmp/ws-cred/.hive/source" "https://example.com/x/hive-lab.git" \
+    && ok "credentials in the source URL are not recorded or printed" || bad "credentials in the source URL are not recorded or printed"
+
+# --- an existing project keeps its own files ---
+mkdir -p "$tmp/project"
+printf 'node_modules/\n' >"$tmp/project/.gitignore"
+status=0; sh "$setup" --no-selftest "$tmp/project" >"$tmp/out" 2>&1 || status=$?
+[ "$status" -eq 0 ] && [ ! -e "$tmp/project/.gitattributes" ] && ok "setup does not create .gitattributes in a project" || bad "setup does not create .gitattributes in a project"
+[ "$(cat "$tmp/project/.gitignore")" = "node_modules/" ] && contains "$tmp/out" "add these lines to your .gitignore" \
+    && ok "an existing .gitignore is left alone and the missing lines are named" || bad "an existing .gitignore is left alone and the missing lines are named"
+
+# --- an unsafe path in a hand-edited manifest is never removed ---
+printf 'x\n' >"$tmp/outside-file"
+printf '%s  ../outside-file\n' "0000000000000000000000000000000000000000000000000000000000000000" >>"$ws/.hive/manifest"
+status=0; sh "$setup" --no-selftest "$ws" >"$tmp/out" 2>&1 || status=$?
+[ "$status" -eq 0 ] && [ -f "$tmp/outside-file" ] && contains "$tmp/out" "unsafe path in the manifest" && ok "an unsafe manifest path is skipped, not deleted" || bad "an unsafe manifest path is skipped, not deleted"
 # --- adopting an existing workspace ---
 mkdir -p "$tmp/old"
 printf '# AGENTS.md\nNever add status fields inside artifact files.\n' >"$tmp/old/AGENTS.md"

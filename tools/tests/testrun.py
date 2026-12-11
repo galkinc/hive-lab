@@ -134,6 +134,74 @@ class RunTests(unittest.TestCase):
     def test_bad_contract_id_is_a_usage_error(self):
         self.assertEqual(run("start", "-c", "Not Kebab", "-a", "agent-a", "--root", self.ws).returncode, 2)
 
+    def test_end_requires_an_agent(self):
+        self.put()
+        self.assertEqual(run("end", "-c", "demo-001", "--root", self.ws).returncode, 2)
+
+    def test_end_refuses_another_contracts_file(self):
+        path_a = self.put("demo-001")
+        path_b = self.put("demo-002")
+        run("start", "-c", "demo-001", "-a", "agent-a", "-f", path_a, "--root", self.ws)
+        run("start", "-c", "demo-002", "-a", "agent-b", "-f", path_b, "--root", self.ws)
+        # agent-a holds demo-001 but points at demo-002's file
+        data = fx.base_contract("claimed")
+        data["closeout"] = fx.base_closeout()
+        data["id"] = "demo-002"
+        data["claimed_by"] = "agent-a"
+        fx.write(path_b, fx.to_yaml(data))
+        refused = run("end", "-c", "demo-001", "-a", "agent-a", "-f", path_b, "--root", self.ws)
+        self.assertEqual(refused.returncode, 1, refused.stdout)
+        self.assertIn("does not describe contract", refused.stdout)
+        self.assertTrue(os.path.isfile(self.marker("demo-001")))
+        self.assertTrue(os.path.isfile(self.marker("demo-002")))
+
+    def test_a_late_claimant_cannot_overwrite_a_finished_contract(self):
+        path = self.put()
+        run("start", "-c", "demo-001", "-a", "agent-a", "-f", path, "--root", self.ws)
+        data = fx.base_contract("claimed")
+        data["closeout"] = fx.base_closeout()
+        fx.write(path, fx.to_yaml(data))
+        self.assertEqual(run("end", "-c", "demo-001", "-a", "agent-a", "-f", path, "--root", self.ws).returncode, 0)
+        before = slurp(path)
+        late = run("start", "-c", "demo-001", "-a", "agent-b", "-f", path, "--root", self.ws)
+        self.assertEqual(late.returncode, 1, late.stdout)
+        self.assertEqual(slurp(path), before, "the completed contract must not be touched")
+        self.assertFalse(os.path.exists(self.marker("demo-001")), "a refused claim must not leave a lock")
+        self.assertEqual(check("claims", self.ws).returncode, 0)
+
+    def test_a_refused_start_leaves_no_lock(self):
+        path = self.put(status="draft")
+        self.assertEqual(run("start", "-c", "demo-001", "-a", "agent-a", "-f", path, "--root", self.ws).returncode, 1)
+        self.assertFalse(os.path.exists(self.marker("demo-001")))
+        self.assertFalse(os.path.exists(os.path.join(self.ws, "logs", "demo-001.jsonl")))
+
+    def test_end_checks_the_file_says_claimed_by_the_caller(self):
+        path = self.put()
+        run("start", "-c", "demo-001", "-a", "agent-a", "-f", path, "--root", self.ws)
+        data = fx.base_contract("claimed")
+        data["claimed_by"] = "agent-z"
+        data["closeout"] = fx.base_closeout()
+        fx.write(path, fx.to_yaml(data))
+        refused = run("end", "-c", "demo-001", "-a", "agent-a", "-f", path, "--root", self.ws)
+        self.assertEqual(refused.returncode, 1)
+        self.assertIn("claimed by", refused.stdout)
+
+    def test_lock_only_start_and_end_warn_and_log_that_nothing_was_validated(self):
+        self.put()
+        started = run("start", "-c", "demo-001", "-a", "agent-a", "--root", self.ws)
+        self.assertEqual(started.returncode, 0)
+        self.assertIn("WARNING", started.stdout)
+        ended = run("end", "-c", "demo-001", "-a", "agent-a", "--root", self.ws)
+        self.assertEqual(ended.returncode, 0)
+        self.assertIn("WARNING", ended.stdout)
+        events = self.read_log("demo-001")
+        self.assertEqual([e["event"] for e in events], ["start", "end"])
+        self.assertFalse(events[0]["validated"])
+        self.assertFalse(events[1]["validated"])
+        # the lock is free again, and a second start-end cycle keeps the log well ordered
+        self.assertEqual(run("start", "-c", "demo-001", "-a", "agent-b", "--root", self.ws).returncode, 0)
+        self.assertEqual([e["event"] for e in self.read_log("demo-001")], ["start", "end", "start"])
+
     def test_concurrent_starts_have_exactly_one_winner(self):
         for round_number in range(5):
             name = f"race-{round_number}"

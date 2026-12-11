@@ -8,6 +8,8 @@ set -eu
 here=$(cd "$(dirname "$0")/.." && pwd)
 tmp=$(mktemp -d "${TMPDIR:-/tmp}/hive-test-update.XXXXXX")
 trap 'rm -rf "$tmp"' EXIT
+trap 'exit 130' INT
+trap 'exit 143' HUP TERM
 pass=0
 failed=0
 
@@ -131,6 +133,15 @@ status=0; sh "$ws/.hive/update.sh" --workspace "$tmp/plain" >"$tmp/out" 2>&1 || 
 status=0; sh "$ws/.hive/update.sh" --bogus >"$tmp/out" 2>&1 || status=$?
 [ "$status" -ne 0 ] && ok "an unknown option is refused" || bad "an unknown option is refused"
 
+# --- hostile or sloppy environments ---
+status=0; HIVE_UPDATE_REEXEC=1 HIVE_UPDATE_HOME=/nonexistent sh "$ws/.hive/update.sh" --check >"$tmp/out" 2>&1 || status=$?
+[ -f "$ws/.hive/update.sh" ] && ok "a stray HIVE_UPDATE_* variable cannot make update.sh delete itself" || bad "a stray HIVE_UPDATE_* variable cannot make update.sh delete itself"
+status=0; HIVE_REPO_URL="--upload-pack=touch /tmp/hive-pwned" sh "$ws/.hive/update.sh" >"$tmp/out" 2>&1 || status=$?
+[ "$status" -ne 0 ] && contains "$tmp/out" "unsupported update source" && ok "a source URL that looks like an option is refused" || bad "a source URL that looks like an option is refused"
+status=0; HIVE_REPO_URL="ext::sh -c touch% /tmp/hive-pwned" sh "$ws/.hive/update.sh" >"$tmp/out" 2>&1 || status=$?
+[ "$status" -ne 0 ] && contains "$tmp/out" "unsupported update source" && ok "a remote-helper URL is refused" || bad "a remote-helper URL is refused"
+status=0; HIVE_REPO_URL="https://someone:topsecret@127.0.0.1:9/none.git" sh "$ws/.hive/update.sh" --check >"$tmp/out" 2>&1 || status=$?
+[ "$status" -ne 0 ] && ! contains "$tmp/out" "topsecret" && ok "credentials in the source URL are not printed" || bad "credentials in the source URL are not printed"
 # --- tag and VERSION must agree ---
 cd "$tmp/work"
 g tag v1.0.2 >/dev/null

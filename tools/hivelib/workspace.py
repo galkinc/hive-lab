@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import datetime as dt
+import glob
 import os
 from typing import Optional
 
@@ -32,8 +33,11 @@ def check_workspace(root: str, now: Optional[dt.datetime] = None) -> Report:
         if loaded.errors:
             report.errors.extend(loaded.errors)
             continue
-        result = check_contract(data, root, label, expected_id=stem)
-        if isinstance(data, dict) and data.get("status") == "draft" and not result.passed:
+        result = check_contract(data, root, label, expected_id=stem,
+                                expected_type=os.path.basename(os.path.dirname(os.path.dirname(path))))
+        pristine_draft = (isinstance(data, dict) and data.get("status") == "draft"
+                          and all(data.get(key) is None for key in ("claimed_by", "claimed_at", "error", "closeout")))
+        if pristine_draft and not result.passed:
             counts["drafts"] += 1
             for message in result.errors:
                 report.note(f"{label}: draft is not ready yet: {message}")
@@ -48,6 +52,11 @@ def check_workspace(root: str, now: Optional[dt.datetime] = None) -> Report:
                 report.fail(f"{label}: flagged contract (human_review_required: true) is completed but {brief_label} does not exist")
             else:
                 report.extend(check_brief(read_text(brief_path), brief_label))
+    for stray in sorted(glob.glob(os.path.join(root, "contracts", "*", "instances", "*"))):
+        name = os.path.basename(stray)
+        if os.path.isfile(stray) and not name.endswith(".yaml") and name != ".gitkeep":
+            report.fail(f"{os.path.relpath(stray, root).replace(os.sep, '/')}: contract instances must be .yaml files; "
+                        "this file is never checked")
     for type_dir in sorted(type_dirs):
         if not os.path.isfile(os.path.join(type_dir, "CONTRACT.md")):
             report.fail(f"contracts/{os.path.basename(type_dir)}: has instances but no CONTRACT.md (the type specification)")

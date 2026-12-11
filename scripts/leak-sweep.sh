@@ -30,6 +30,8 @@ cleanup() {
     [ -z "$work" ] || rm -rf "$work"
 }
 trap cleanup EXIT
+trap 'exit 130' INT
+trap 'exit 143' HUP TERM
 
 while [ "$#" -gt 0 ]; do
     case "$1" in
@@ -47,6 +49,11 @@ if [ -n "$denylist" ] && [ ! -f "$denylist" ]; then
 fi
 
 work=$(mktemp -d "${TMPDIR:-/tmp}/hive-leak.XXXXXX")
+errfile="$work/grep.err"   # anything grep or git print to stderr is a scan error, never "no findings"
+: >"$errfile"
+if [ "$history" -eq 1 ] && ! git -C "$root" rev-parse --git-dir >/dev/null 2>&1; then
+    die "--history was requested but $root is not a git repository, so nothing could be scanned"
+fi
 
 # Normalised denylist: strip comments and blank lines (a blank pattern would match everything).
 terms="$work/terms"
@@ -76,13 +83,13 @@ report() {
 # Run a regex over every file; print "path:line:text".
 scan_files() {
     pattern=$1
-    (cd "$root" && tr '\n' '\0' <"$files" | xargs -0 grep -IHnE -e "$pattern" 2>/dev/null) || true
+    (cd "$root" && tr '\n' '\0' <"$files" | xargs -0 grep -IHnE -e "$pattern" 2>>"$errfile") || true
 }
 
 scan_history() {
     pattern=$1
     if [ "$history" -eq 1 ] && git -C "$root" rev-parse --git-dir >/dev/null 2>&1; then
-        git -C "$root" log --all -p --format= 2>/dev/null | grep -nE -e "$pattern" | sed 's/^/history:/' || true
+        git -C "$root" log --all -p --format= 2>>"$errfile" | grep -nE -e "$pattern" 2>>"$errfile" | sed 's/^/history:/' || true
     fi
 }
 
@@ -123,10 +130,10 @@ check_pattern internal-host '[A-Za-z0-9-]+\.(local|lan|internal|corp|intranet|ho
 # 6. private denylist (case-insensitive fixed strings), content and file names.
 if [ -s "$terms" ]; then
     {
-        (cd "$root" && tr '\n' '\0' <"$files" | xargs -0 grep -IHniF -f "$terms" 2>/dev/null) || true
+        (cd "$root" && tr '\n' '\0' <"$files" | xargs -0 grep -IHniF -f "$terms" 2>>"$errfile") || true
         if [ "$history" -eq 1 ] && git -C "$root" rev-parse --git-dir >/dev/null 2>&1; then
-            git -C "$root" log --all -p --format= 2>/dev/null | grep -niF -f "$terms" | sed 's/^/history:/' || true
-            git -C "$root" log --all --format='%an %ae %cn %ce%n%s%n%b' 2>/dev/null | grep -niF -f "$terms" | sed 's/^/commit-metadata:/' || true
+            git -C "$root" log --all -p --format= 2>>"$errfile" | grep -niF -f "$terms" 2>>"$errfile" | sed 's/^/history:/' || true
+            git -C "$root" log --all --format='%an %ae %cn %ce%n%s%n%b' 2>>"$errfile" | grep -niF -f "$terms" 2>>"$errfile" | sed 's/^/commit-metadata:/' || true
         fi
     } >"$work/hits"
     report denylist-content <"$work/hits"
@@ -149,6 +156,13 @@ awk '
     if (!ok) print "path:" $0
 }' "$files" >"$work/hits"
 report file-name <"$work/hits"
+
+if [ -s "$errfile" ]; then
+    printf 'ERROR: the scan itself reported errors, so a clean result cannot be trusted:\n' >&2
+    sed 's/^/    /' "$errfile" | head -n 10 >&2
+    printf 'RESULT: FAIL\n'
+    exit 2
+fi
 
 if [ "$findings" -eq 0 ]; then
     printf 'OK: no findings in %s files%s\n' "$(wc -l <"$files" | tr -d ' ')" \

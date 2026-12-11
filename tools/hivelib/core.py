@@ -200,6 +200,15 @@ def markdown_headings(lines: List[str]) -> List[str]:
     return headings
 
 
+def citation_path(citation: str) -> Optional[str]:
+    """The path part of a `path:N`, `path:A-B` or `path#section` citation, or None if it is not shaped like one."""
+    if not isinstance(citation, str):
+        return None
+    text = citation.strip()
+    m = _LINES_RE.match(text) or _SECTION_RE.match(text)
+    return m.group("path") if m else None
+
+
 def check_citation(root: str, citation: str) -> Optional[str]:
     """None when `path:N`, `path:A-B` or `path#section` resolves inside root; else an error message."""
     if not isinstance(citation, str) or not citation.strip():

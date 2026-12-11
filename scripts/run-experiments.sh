@@ -37,6 +37,10 @@ if [ -z "$names" ]; then
 fi
 
 failed=0
+out=""
+trap '[ -z "$out" ] || rm -f "$out" "$out.err"' EXIT
+trap 'exit 130' INT
+trap 'exit 143' HUP TERM
 for name in $names; do
     dir="$here/experiments/$name"
     [ -f "$dir/run.py" ] || { echo "no such experiment: $name" >&2; exit 2; }

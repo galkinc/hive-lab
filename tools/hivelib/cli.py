@@ -92,8 +92,11 @@ def _contract_cmd(args) -> Report:
     if report.errors:
         return report
     stem = os.path.splitext(os.path.basename(args.file))[0]
-    expected = stem if os.path.basename(os.path.dirname(os.path.abspath(args.file))) == "instances" else None
-    return check_contract(data, _root_for(args.file, args.root), args.file, expected_id=expected)
+    folder = os.path.dirname(os.path.abspath(args.file))
+    in_instances = os.path.basename(folder) == "instances"
+    return check_contract(data, _root_for(args.file, args.root), args.file,
+                          expected_id=stem if in_instances else None,
+                          expected_type=os.path.basename(os.path.dirname(folder)) if in_instances else None)
 
 
 def _transition_cmd(args) -> Report:
@@ -113,7 +116,10 @@ def _closeout_cmd(args) -> Report:
     if not isinstance(data, dict):
         report.fail(f"{args.file}: top level is not a mapping")
         return report
-    check_closeout(data.get("closeout"), _root_for(args.file, args.root), report, require_verified=True)
+    prop = data.get("proposal")
+    ep = prop.get("evidence_paths") if isinstance(prop, dict) else None
+    check_closeout(data.get("closeout"), _root_for(args.file, args.root), report, require_verified=True,
+                   evidence_paths=[p for p in ep if isinstance(p, str)] if isinstance(ep, list) and ep else None)
     if report.passed:
         report.ok(f"{args.file}: close-out complete, every row verified, citations resolve")
     return report

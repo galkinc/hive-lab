@@ -58,7 +58,7 @@ class PromptTests(unittest.TestCase):
         self.assertTrue(args.human_ok)
         args = parser.parse_args(["end", "--contract", "x-1", "--agent", "a", "--file", "f.yaml"])
         self.assertEqual(args.status, "success")
-        args = parser.parse_args(["end", "--contract", "x-1", "--status", "error", "--error", "why"])
+        args = parser.parse_args(["end", "--contract", "x-1", "--agent", "a", "--status", "error", "--error", "why"])
         self.assertEqual(args.error, "why")
 
 

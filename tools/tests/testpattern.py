@@ -54,9 +54,9 @@ class ExampleTests(unittest.TestCase):
         blocks = example_blocks(("pattern", "claim-schema.md"))
         self.assertEqual(sorted(blocks), ["completed", "truncated"])
         for name, code in blocks.items():
-            path = fx.contract_path(self.ws, "sort-intake-001" if name == "completed" else "sort-intake-002")
+            path = os.path.join(self.ws, "contracts", "sort-intake", "instances",
+                                "sort-intake-001.yaml" if name == "completed" else "sort-intake-002.yaml")
             fx.write(path, code)
-            os.makedirs(os.path.join(self.ws, "contracts", "sort-intake"), exist_ok=True)
             code_, out = self.check("contract", path)
             self.assertEqual(code_, 0, f"{name}: {out}")
 
@@ -70,12 +70,12 @@ class ExampleTests(unittest.TestCase):
 
     def test_contract_template(self):
         template = read("pattern", "templates", "contract-instance.yaml")
-        path = fx.contract_path(self.ws, "replace-me-001")
+        path = os.path.join(self.ws, "contracts", "replace-me", "instances", "replace-me-001.yaml")
         fx.write(path, template)
         code, out = self.check("contract", path)
         self.assertEqual(code, 1)
         self.assertIn("placeholder", out)
-        filled = fx.contract_path(self.ws, "sample-001")
+        filled = os.path.join(self.ws, "contracts", "sample", "instances", "sample-001.yaml")
         fx.write(filled, fill(template))
         code, out = self.check("contract", filled)
         self.assertEqual(code, 0, out)

@@ -14,6 +14,10 @@
 #
 # Safe to re-run: when nothing changed it says so and changes nothing.
 #
+# Trust: an update downloads a release and RUNS that release's setup.sh and migrations with your rights. Update only
+# from a source you trust (the URL is in .hive/source; it never stores credentials) and consider pinning a release
+# with --to. Git tags can be moved by whoever controls the source.
+#
 # Options:
 #   --check            only report whether a newer release exists (exit 0 up to date, 10 update available)
 #   --dry-run          show what would change, change nothing
@@ -26,7 +30,9 @@
 set -eu
 
 # Run from a private copy so that replacing .hive/update.sh during the update cannot disturb this process.
-if [ -z "${HIVE_UPDATE_REEXEC:-}" ]; then
+# The copy is told where the original lived through its first two arguments (--hive-reexec <dir>), not through the
+# environment, so a stray environment variable can never make this script delete the original.
+if [ "${1:-}" != "--hive-reexec" ]; then
     original=$0
     case "$original" in
         /*) original_dir=$(dirname "$original") ;;
@@ -34,9 +40,15 @@ if [ -z "${HIVE_UPDATE_REEXEC:-}" ]; then
     esac
     copy=$(mktemp "${TMPDIR:-/tmp}/hive-update.XXXXXX")
     cp "$original" "$copy"
-    HIVE_UPDATE_REEXEC=1 HIVE_UPDATE_HOME=$original_dir exec sh "$copy" "$@"
+    exec sh "$copy" --hive-reexec "$original_dir" "$@"
 fi
-trap 'rm -f "$0" 2>/dev/null || true; [ -z "${tmpdir:-}" ] || rm -rf "$tmpdir"' EXIT
+hive_home=$2
+shift 2
+cleanup_self=0
+case "$(basename "$0")" in
+    hive-update.*) cleanup_self=1 ;;   # only ever delete our own temporary copy
+esac
+trap '[ "$cleanup_self" -eq 0 ] || rm -f "$0" 2>/dev/null || true; [ -z "${tmpdir:-}" ] || rm -rf "$tmpdir"' EXIT
 trap 'exit 130' INT
 trap 'exit 143' HUP TERM
 
@@ -67,7 +79,7 @@ done
 
 if [ -z "$ws" ]; then
     # .hive/update.sh -> the workspace is the parent of .hive
-    ws=$(cd "${HIVE_UPDATE_HOME:-.}/.." 2>/dev/null && pwd) || ws=$(pwd)
+    ws=$(cd "$hive_home/.." 2>/dev/null && pwd) || ws=$(pwd)
 fi
 ws=$(cd "$ws" 2>/dev/null && pwd) || fail "workspace not found: $ws"
 [ -f "$ws/.hive/version" ] || fail "$ws is not a Hive workspace (no .hive/version). Run scripts/setup.sh first."
@@ -77,6 +89,10 @@ installed=$(tr -d ' \r\n' <"$ws/.hive/version")
 url=${HIVE_REPO_URL:-}
 [ -n "$url" ] || url=$(cat "$ws/.hive/source" 2>/dev/null || true)
 [ -n "$url" ] || url="https://github.com/galkinc/hive-lab.git"
+case "$url" in
+    -*|*::*) fail "unsupported update source: ${url%%::*}:: (a URL may not start with - or use a remote helper)" ;;
+esac
+shown_url=$(printf '%s' "$url" | sed 's|^\([A-Za-z][A-Za-z0-9+.-]*://\)[^/@]*@|\1|')
 
 # Numeric sort key for vMAJOR.MINOR.PATCH, portable (no sort -V).
 semver_key() {
@@ -85,14 +101,14 @@ semver_key() {
 
 step "Looking for releases"
 info "workspace: $ws (installed: $installed)"
-info "source:    $url"
+info "source:    $shown_url"
 if [ -n "$pin" ]; then
     case "$pin" in v[0-9]*.[0-9]*.[0-9]*) ;; *) fail "--to must look like v1.2.3, got $pin" ;; esac
     tag=$pin
 else
-    tags=$(git ls-remote --tags --refs "$url" 2>/dev/null | sed 's|.*refs/tags/||' \
+    tags=$(git ls-remote --tags --refs -- "$url" 2>/dev/null | sed 's|.*refs/tags/||' \
         | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' || true)
-    [ -n "$tags" ] || fail "no release tags (vMAJOR.MINOR.PATCH) found at $url. Is the source reachable?"
+    [ -n "$tags" ] || fail "no release tags (vMAJOR.MINOR.PATCH) found at $shown_url. Is the source reachable?"
     tag=$(printf '%s\n' "$tags" | while read -r t; do printf '%s %s\n' "$(semver_key "$t")" "$t"; done \
         | sort | tail -n 1 | cut -d' ' -f2)
 fi
@@ -118,8 +134,8 @@ fi
 
 step "Fetching $tag"
 tmpdir=$(mktemp -d "${TMPDIR:-/tmp}/hive-update-src.XXXXXX")
-git clone --quiet --depth 1 --branch "$tag" "$url" "$tmpdir/src" >/dev/null 2>&1 \
-    || fail "could not fetch tag $tag from $url"
+git clone --quiet --depth 1 --branch "$tag" -- "$url" "$tmpdir/src" >/dev/null 2>&1 \
+    || fail "could not fetch tag $tag from $shown_url"
 fetched=$(tr -d ' \r\n' <"$tmpdir/src/VERSION" 2>/dev/null || true)
 [ "$fetched" = "$target" ] || fail "tag $tag contains VERSION '$fetched'; a release tag must match its VERSION file"
 [ -f "$tmpdir/src/scripts/setup.sh" ] || fail "tag $tag has no scripts/setup.sh"

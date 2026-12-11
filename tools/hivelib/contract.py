@@ -17,6 +17,7 @@ from .core import (
     Report,
     as_strict_instant,
     check_citation,
+    citation_path,
     is_finite_number,
     is_number,
     iter_strings,
@@ -104,6 +105,8 @@ def check_proposal(prop: Any, report: Report) -> None:
             for p in ep:
                 if not safe_relative_path(p):
                     report.fail(f"proposal.evidence_paths: {p!r} must be a workspace-relative path (no '..', no absolute path)")
+                elif TMP_REF_RE.search(p) or PRIVATE_REF_RE.search(p):
+                    report.fail(f"proposal.evidence_paths: {p!r} may not be under tmp/ or a private artifact")
     if "budget" in prop:
         budget = prop["budget"]
         if not isinstance(budget, dict) or not budget:
@@ -143,7 +146,17 @@ def check_proposal(prop: Any, report: Report) -> None:
                     report.fail(f"proposal.priorities.{key}: must be a mapping")
 
 
-def check_closeout(closeout: Any, root: str, report: Report, require_verified: bool) -> None:
+def _declared(path: str, evidence_paths: List[str]) -> bool:
+    """A cited path must be a declared evidence path, or inside a declared evidence folder (a path ending in /)."""
+    norm = path.replace("\\", "/")
+    for declared in evidence_paths:
+        d = str(declared).replace("\\", "/")
+        if norm == d or (d.endswith("/") and norm.startswith(d)):
+            return True
+    return False
+
+def check_closeout(closeout: Any, root: str, report: Report, require_verified: bool,
+                   evidence_paths: Optional[List[str]] = None) -> None:
     """DoD close-out: per-row observed/delta/result/citation/verified plus the per-contract verdict."""
     if not isinstance(closeout, dict):
         report.fail("closeout: missing or not a mapping")
@@ -180,6 +193,13 @@ def check_closeout(closeout: Any, root: str, report: Report, require_verified: b
             problem = check_citation(root, row["evidence_citation"])
             if problem:
                 report.fail(f"{label}.evidence_citation: {problem}")
+            else:
+                cited = citation_path(row["evidence_citation"]) or ""
+                if TMP_REF_RE.search(cited) or PRIVATE_REF_RE.search(cited):
+                    report.fail(f"{label}.evidence_citation: evidence may not live under tmp/ or in a private artifact ({cited})")
+                elif evidence_paths is not None and not _declared(cited, evidence_paths):
+                    report.fail(f"{label}.evidence_citation: {cited} is not one of the pre-registered evidence_paths "
+                                f"({", ".join(evidence_paths)})")
     hypo = [r for r in rows if r.get("field") == "hypothesis"]
     if not hypo:
         report.fail("closeout.dod: needs a row with field 'hypothesis' (the fate of the hypothesis)")
@@ -201,7 +221,14 @@ def check_closeout(closeout: Any, root: str, report: Report, require_verified: b
         report.fail("closeout.resume: must be true or false")
 
 
-def check_contract(data: Any, root: str, label: str = "contract", expected_id: Optional[str] = None) -> Report:
+def _evidence_list(data: dict) -> Optional[List[str]]:
+    prop = data.get("proposal")
+    ep = prop.get("evidence_paths") if isinstance(prop, dict) else None
+    return [p for p in ep if isinstance(p, str)] if isinstance(ep, list) and ep else None
+
+
+def check_contract(data: Any, root: str, label: str = "contract", expected_id: Optional[str] = None,
+                   expected_type: Optional[str] = None) -> Report:
     """Full check of one contract instance (already parsed)."""
     report = Report()
     if not isinstance(data, dict):
@@ -217,6 +244,8 @@ def check_contract(data: Any, root: str, label: str = "contract", expected_id: O
         report.fail(f"id: {cid!r} does not match the file name {expected_id!r}")
     if "type" in data and not (isinstance(data["type"], str) and KEBAB_RE.match(data["type"])):
         report.fail(f"type: must be kebab-case, got {data['type']!r}")
+    elif expected_type is not None and data.get("type") != expected_type:
+        report.fail(f"type: {data.get('type')!r} does not match its folder contracts/{expected_type}/")
     status = data.get("status")
     if "status" in data and status not in STATUSES:
         report.fail(f"status: must be one of {', '.join(STATUSES)}, got {status!r}")
@@ -258,14 +287,14 @@ def check_contract(data: Any, root: str, label: str = "contract", expected_id: O
             report.fail("status completed: needs claimed_by and claimed_at")
         if error is not None:
             report.fail("status completed: error must be null")
-        check_closeout(data.get("closeout"), root, report, require_verified=True)
+        check_closeout(data.get("closeout"), root, report, require_verified=True, evidence_paths=_evidence_list(data))
     elif status == "failed":
         if not nonempty_str(error):
             report.fail("status failed: needs a one-line error")
         elif not has_claim and not str(error).startswith(CANCELLED_PREFIX):
             report.fail(f"status failed: needs claimed_by and claimed_at unless the error starts with '{CANCELLED_PREFIX}'")
         if data.get("closeout") is not None:
-            check_closeout(data["closeout"], root, report, require_verified=False)
+            check_closeout(data["closeout"], root, report, require_verified=False, evidence_paths=_evidence_list(data))
 
     check_proposal(data.get("proposal"), report)
     if report.passed:
@@ -290,8 +319,15 @@ def check_transition(old: Any, new: Any) -> Report:
     for key in ("id", "type"):
         if old.get(key) != new.get(key):
             report.fail(f"transition: {key} changed ({old.get(key)!r} -> {new.get(key)!r}); it is immutable")
-    if old_status != "draft" and old.get("proposal") != new.get("proposal"):
-        report.fail("transition: the proposal is frozen once the contract left draft; open a new contract instead")
+    if old_status != "draft":
+        if old.get("proposal") != new.get("proposal"):
+            report.fail("transition: the proposal is frozen once the contract left draft; open a new contract instead")
+        for key in ("human_review_required", "input", "output"):
+            if old.get(key) != new.get(key):
+                report.fail(f"transition: {key} is frozen once the contract left draft (a flag flipped after the fact would "
+                            "remove the review gate); open a new contract instead")
+    if old_status in ("completed", "failed") and old != new:
+        report.fail(f"transition: a {old_status} contract is final; no field may change (open a new contract instead)")
     if old_status in ("claimed", "completed") and new_status in ("claimed", "completed", "failed"):
         for key in ("claimed_by", "claimed_at"):
             if old.get(key) != new.get(key):
