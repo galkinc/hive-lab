@@ -17,7 +17,7 @@
 # Options:
 #   --check            only report whether a newer release exists (exit 0 up to date, 10 update available)
 #   --dry-run          show what would change, change nothing
-#   --to vX.Y.Z        install this release instead of the newest (downgrades need an explicit --to)
+#   --to vX.Y.Z        install this release instead of the newest (downgrades are refused)
 #   --workspace DIR    the workspace to update (default: the one this script belongs to)
 #   --help             show this text
 #
@@ -99,7 +99,10 @@ fi
 target=${tag#v}
 info "target:    $tag"
 
-if [ -z "$pin" ] && [ "$(semver_key "$target")" -lt "$(semver_key "$installed")" ]; then
+if [ "$(semver_key "$target")" -lt "$(semver_key "$installed")" ]; then
+    if [ -n "$pin" ]; then
+        fail "downgrades are not supported ($installed is installed, $tag was requested)"
+    fi
     info "the installed version ($installed) is newer than the newest release ($target); nothing to do"
     exit 0
 fi
