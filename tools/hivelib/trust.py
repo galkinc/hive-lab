@@ -12,9 +12,6 @@ implements only the rules Hive relies on:
   * stale_after is an absolute instant; the document is stale when now >= stale_after. A date-only value
     means the start of that day in UTC. Empty or null means absent. A value that cannot be parsed is
     reported as malformed and is NEVER treated as fresh.
-
-Deliberate difference from the private validator this was distilled from: that validator rejected
-date-only values; this one follows the OKF specification and accepts them.
 """
 
 from __future__ import annotations

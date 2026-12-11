@@ -104,12 +104,7 @@ The open questions and the evidence that would answer each are in
 ## Where this comes from
 
 The pattern was applied by its author in private workspaces (author-reported, not verifiable, not evidence for this
-repository). Nothing from those workspaces is published here: the templates, the validator and the lock were re-implemented
-in English for this repository, the example is fictional and the experiments use synthetic data.
-
-This repository was built by its author with an AI coding agent. Rely on the tests, the experiments and the recorded runs
-in [`docs/verification-log.md`](docs/verification-log.md), not on the authorship. A separate review pass found defects
-that were fixed before release (see [`CHANGELOG.md`](CHANGELOG.md)).
+repository). Nothing from those workspaces is published here; the example is fictional and the experiments use synthetic data.
 
 ## What this repo is not
 

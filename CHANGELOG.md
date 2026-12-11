@@ -4,9 +4,7 @@ Newest first. Dates are ISO 8601. A release is a git tag `vMAJOR.MINOR.PATCH` th
 
 ## [1.0.0] - 2026-12-11
 
-First public release. Pattern v1: the first public distillation of the pattern. The templates, the validator and the
-lock were re-implemented in English from the author's earlier private versions; no private text or code is copied, and
-everything here uses templates and synthetic data only.
+First public release. Pattern v1.
 
 ### Added
 
@@ -26,7 +24,7 @@ everything here uses templates and synthetic data only.
 - `scripts/leak-sweep.sh`, `scripts/demo.sh`, `scripts/run-experiments.sh` and tests for the shell scripts.
 - CI for Linux and macOS (configured; first run pending at the time of this entry).
 
-### Changed compared with the private v0 the pattern was distilled from
+### Design decisions in v1 (compared with the v0 draft)
 
 - State may live in a validated frontmatter field as well as in the folder; `hive-check topology` guards the field
   against the folder. v0 forbade status fields.
@@ -44,15 +42,6 @@ everything here uses templates and synthetic data only.
   mappings, loosely typed `observed` values); each has a regression case.
 - E4 found a Windows-only race in `hive-run start` (a replace racing with a reader left a stale lock); fixed with
   bounded retries and a guarded rollback.
-
-- A review pass before release found further defects, all fixed with regression cases: `setup.sh` ignored the exit status
-  of the validator self-test; `leak-sweep.sh --history` reported a pass outside a git repository and swallowed scan
-  errors; `.hive/source` could record credentials from a remote URL; `update.sh` could delete itself when a stray
-  environment variable was set and accepted option-like source URLs; `hive-run end` accepted another contract's file and
-  an omitted `--agent`; `hive-run start` read the contract before taking the lock; a contract demoted to `draft`
-  switched all its checks off; citations were not tied to the declared `evidence_paths`; `transition` did not freeze
-  `human_review_required`, `input`, `output` or a finished contract; `.yml` instances and loose files in state folders
-  were silently ignored; a non-UTF-8 run log crashed `claims`; `setup.sh` created a `.gitattributes` in existing projects.
 
 ### Known gaps
 

@@ -63,11 +63,6 @@ is a list of confirmation events by actors. They live in different files (contra
 mean different things. **Inference:** this is a source of confusion for readers who know OKF; the roadmap lists a
 possible rename of the close-out field.
 
-## Where Hive deliberately differs from its own predecessor
-
-The private validator this one was distilled from rejected date-only `stale_after` values. The OKF specification
-accepts them, so this repository follows the specification [1, section 5].
-
 ## What has been checked
 
 Experiment E2 (`experiments/e2-okf-seam/`) compares the implementation with an independent oracle on 1000 random

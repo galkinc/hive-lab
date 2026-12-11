@@ -64,10 +64,7 @@ for flagged contracts, and rewrites `status`, `claimed_by` and `claimed_at`. `en
 contract before it completes it and keeps the lock when the check fails. See `pattern/concurrency.md` for
 the scope and limits of the lock.
 
-## Where it differs from the private predecessor
-
-The validator was distilled from a stricter, project-specific one. Two deliberate differences:
+## Notes
 
 - `trust` follows OKF v0.3: a date-only `stale_after` is accepted and means the start of that day in UTC.
-- Contracts carry a generic budget (`agent_hours` and `human_minutes` required, any extra numeric ceiling
-  allowed) instead of project-specific quota keys.
+- Contracts carry a generic budget (`agent_hours` and `human_minutes` required, any extra numeric ceiling allowed).
