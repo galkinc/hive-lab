@@ -21,7 +21,12 @@ logs/                   run logs from hive-run
 snapshots/              copies taken before bulk changes
 ```
 
-`hive-check topology` reads the `RULES.md` frontmatter of each domain and checks the tree against it:
+`hive-check topology` reads the `RULES.md` frontmatter of each domain and checks the tree against it. **Enforced:**
+every folder in the domain is a declared state; a unit exists in exactly one state; a `unit.md` `status` field equals its
+folder; units in `receipt_required_in` states carry a valid receipt; no loose files sit in a state folder.
+**Only syntax-checked:** `terminal` and `transitions` (their entries must name declared states). The checker sees one
+snapshot, not history, so it cannot tell whether a unit reached its folder through a declared transition; that is
+what git history and review are for.
 
 ```yaml
 states: [inbox, accepted, rejected, done]

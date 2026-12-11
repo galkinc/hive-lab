@@ -16,7 +16,10 @@ draft -> ready -> claimed -> completed
 - `ready -> claimed` is `hive-run start`: it takes the lock, then records `claimed_by` and `claimed_at`.
 - `claimed -> completed | failed` is `hive-run end`: it validates the would-be file first and refuses
   to complete a contract whose close-out does not pass.
-- After `draft`, the proposal is frozen. `hive-check transition <old> <new>` enforces this.
+- After `draft`, the proposal, `human_review_required`, `input` and `output` are frozen; a `completed` or `failed`
+  contract is final and no field may change. `hive-check transition <old> <new>` enforces this (flipping the review
+  flag after the fact would remove the review gate).
+- Instance files must be named `<id>.yaml` inside `contracts/<type>/instances/`, and `type` must equal the folder name.
 
 ## Top-level fields
 
@@ -28,7 +31,7 @@ draft -> ready -> claimed -> completed
 | `claimed_by` | string or null | null until claimed; the agent name afterwards |
 | `claimed_at` | ISO 8601 timestamp with UTC offset, or null | date-only is refused |
 | `error` | string or null | required for `failed`, null otherwise |
-| `human_review_required` | boolean | default `true`; see `merge-gates.md` |
+| `human_review_required` | boolean, required | write `true` unless the contract is cheap and repeatable; see `merge-gates.md` |
 | `input`, `output` | mapping (may be `{}`) | no `tmp/` and no private-artifact references |
 | `proposal` | mapping | pre-registration, see below |
 | `closeout` | mapping | present for `completed`, optional for `failed`, absent before |
@@ -46,7 +49,7 @@ it also has a claim unless the error starts with `cancelled before claim`.
 | `threshold` | the value that separates success from failure | present and non-empty |
 | `falsification_condition` | an observable event that would refute the hypothesis | non-empty string |
 | `stop_rule` | early-exit triggers, each `event -> action` | each entry has text on both sides of `->` |
-| `evidence_paths` | where the proof will live, declared before the run | non-empty list of workspace-relative paths |
+| `evidence_paths` | where the proof will live, declared before the run | non-empty list of workspace-relative paths, none under `tmp/` or private; a path ending in `/` declares a folder |
 | `budget` | numeric ceilings (`agent_hours` and `human_minutes` required) | every value finite and `>= 0` |
 | `priorities` | optional `priority_human` and `priority_auto` mappings | mappings only |
 
@@ -72,17 +75,21 @@ closeout:
 Consistency the script enforces: `CONFIRMED` needs the hypothesis row `PASS` and no `FAIL` row;
 `FALSIFIED` needs it `FAIL`; `TRUNCATED` needs it `UNTESTED` or `DESCOPED`, a `resume` flag, and for
 `resume: true` the observable `resume_after` condition with its source of record. Every citation must
-resolve inside the workspace. A `completed` contract needs every row `verified: true`; if a row cannot be
+resolve inside the workspace, and each one must point into a pre-registered `evidence_paths` entry (never into
+`tmp/` or a private artifact). A `completed` contract needs every row `verified: true`; if a row cannot be
 verified, the contract stays `claimed`.
 
-`verified` is the mechanical question ("does the cited place exist and state the claim?"). `verdict` is the
-epistemic one ("what happened to the hypothesis?"). A refuted hypothesis with verified evidence is a good
-close-out.
+`verified` is the mechanical question. The script checks that the cited place **exists**; whether the cited text
+actually **states the claim** is something the author must check before writing `verified: true`, and a reviewer
+re-checks. The script cannot tell a true claim from a false one (experiment E3, control C, shows a falsely successful
+run passing every check). `verdict` is the epistemic question ("what happened to the hypothesis?"). A refuted
+hypothesis with verified evidence is a good close-out.
 
 ## Claim protocol
 
 1. Claim only when `status: ready`. Use `hive-run start`; do not edit the claim fields by hand.
-2. If `human_review_required: true`, have the human's explicit go-ahead first (`--human-ok`).
+2. If `human_review_required: true`, have the human's explicit go-ahead first (`--human-ok`). The flag is a
+   convention: any process can pass it (see `merge-gates.md`, "Limits").
 3. One contract instance has exactly one writer. A second `start` on a held contract is an error, not a race
    to win (see `concurrency.md`).
 4. On failure, `hive-run end --status error --error "<one line>"`. A failed instance is a repair ticket,

@@ -4,8 +4,9 @@ Newest first. Dates are ISO 8601. A release is a git tag `vMAJOR.MINOR.PATCH` th
 
 ## [1.0.0] - 2026-12-11
 
-First public release. Pattern v1: the first public distillation of the pattern, written from scratch in English from
-templates and synthetic data only.
+First public release. Pattern v1: the first public distillation of the pattern. The templates, the validator and the
+lock were re-implemented in English from the author's earlier private versions; no private text or code is copied, and
+everything here uses templates and synthetic data only.
 
 ### Added
 
@@ -43,6 +44,15 @@ templates and synthetic data only.
   mappings, loosely typed `observed` values); each has a regression case.
 - E4 found a Windows-only race in `hive-run start` (a replace racing with a reader left a stale lock); fixed with
   bounded retries and a guarded rollback.
+
+- A review pass before release found further defects, all fixed with regression cases: `setup.sh` ignored the exit status
+  of the validator self-test; `leak-sweep.sh --history` reported a pass outside a git repository and swallowed scan
+  errors; `.hive/source` could record credentials from a remote URL; `update.sh` could delete itself when a stray
+  environment variable was set and accepted option-like source URLs; `hive-run end` accepted another contract's file and
+  an omitted `--agent`; `hive-run start` read the contract before taking the lock; a contract demoted to `draft`
+  switched all its checks off; citations were not tied to the declared `evidence_paths`; `transition` did not freeze
+  `human_review_required`, `input`, `output` or a finished contract; `.yml` instances and loose files in state folders
+  were silently ignored; a non-UTF-8 run log crashed `claims`; `setup.sh` created a `.gitattributes` in existing projects.
 
 ### Known gaps
 

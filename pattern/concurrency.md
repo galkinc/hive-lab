@@ -10,7 +10,11 @@ unsupported by design. A second claim attempt is an error to report, not a race 
 `hive-run start` creates `tmp/contracts/<id>/.inprocess` with an exclusive create (`O_CREAT | O_EXCL`).
 The file system picks one winner; every other process gets an error and exits 1 without touching the
 contract file or the log. The lock holds the agent name and the start time. `hive-run end` releases it,
-and only the holder can release it.
+and only the holder can release it: `hive-run end` requires `--agent`, the agent must match the lock, and when `--file`
+is given the file must carry the same contract id, be `claimed` by that agent, and pass `hive-check` as the result.
+`start` takes the lock **before** it reads or writes anything, so a late claimant that read an old copy of the file
+cannot overwrite a contract somebody else already finished. `end` writes its log entry before it releases the lock, so
+the log never shows a double claim that did not happen.
 
 Every start and end is appended to `logs/<id>.jsonl`. `hive-check claims` reads those logs and the lock
 markers and reports:
@@ -24,7 +28,8 @@ markers and reports:
 ## What this covers
 
 Agents on **one host** sharing **one file system**, including agents from different harnesses started as
-separate processes. The experiment E4 starts 8 processes at once, five rounds, and records how many win.
+separate processes. The experiment E4 releases 8 processes together from a barrier, for 100 rounds with the status check active and 100
+rounds with the lock as the only arbiter, and records how many win.
 
 ## What this does not cover
 

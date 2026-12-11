@@ -84,7 +84,12 @@ expect "denylist on clean tree passes" 0 "$status"
 # 5. --history outside a git repository must not pretend to have scanned
 fresh
 status=0; run_sweep "$tmp/tree" --history || status=$?
-[ "$status" -eq 2 ] && grep -q "not a git repository" "$tmp/out" && ok "--history outside git is an error, not a pass" || bad "--history outside git is an error, not a pass"
+expect "--history outside git is a usage error" 2 "$status"
+if grep -q "not a git repository" "$tmp/out"; then
+    pass=$((pass + 1)); printf 'ok   %s\n' "--history outside git says why"
+else
+    failed=$((failed + 1)); printf 'FAIL %s\n' "--history outside git says why"
+fi
 
 # 6. usage errors
 status=0; sh "$sweep" --root "$tmp/does-not-exist" >/dev/null 2>&1 || status=$?

@@ -35,8 +35,12 @@ What to read next, in this order: [`docs/demo-5-minutes.md`](docs/demo-5-minutes
 ```sh
 sh scripts/setup.sh my-workspace        # layout, validator, templates, prompts; safe to re-run
 cd my-workspace && python3 tools/hive-check.py all .
-sh .hive/update.sh                      # later: pull the newest tagged release, never overwrite your files
+sh .hive/update.sh                      # later: pull the newest tagged release; files you changed are left alone
 ```
+
+`update.sh` downloads a release and **runs that release's `setup.sh` and migrations with your rights**. Update only from a
+source you trust (the URL is in `.hive/source`, stored without credentials), and consider pinning a release with
+`--to vX.Y.Z`: git tags can be moved by whoever controls the source.
 
 The walkthrough for a new domain is [`pattern/adoption-playbook.md`](pattern/adoption-playbook.md). Its time estimate
 ("one evening") is a target, not a measurement.
@@ -81,9 +85,10 @@ repository reproduces it (`sh scripts/run-experiments.sh`); the evidence column 
 | The contract validator accepts valid contracts and rejects single-field faults, except fields it deliberately leaves free-form | verified here | E1, `hive-check selftest` |
 | Trust tier and staleness follow OKF v0.3 on randomised and boundary cases | verified here (consistency with an oracle by the same author) | E2 |
 | Two executors with no shared code can run one contract with unchanged tools | verified on a proxy only (scripts, not agents) | E3 |
-| A claim is exclusive when 8 processes race on one host | verified here, one host | E4 |
+| A claim is exclusive when 8 processes race on one host | verified here, on Windows only (one host); Linux and macOS not yet run | E4 |
 | A status field that disagrees with its folder is caught | verified here | E5 |
-| `setup.sh` and `update.sh` work from a clean clone, are idempotent and keep your changes | tested locally on Windows (Git Bash, Python 3.9 and 3.14); Linux and macOS CI configured, first run pending | `scripts/test-setup.sh`, `scripts/test-update.sh` |
+| `setup.sh` and `update.sh` work from a clean clone, are idempotent, and leave files you changed alone (a modified managed file gets the release version beside it as `.hive-new`) | tested locally on Windows (Git Bash, Python 3.9 and 3.14); Linux and macOS CI configured, first run pending | `scripts/test-setup.sh`, `scripts/test-update.sh`, `docs/verification-log.md` |
+| The tools need only Python 3.9+ and its standard library; nothing is installed | verified here on Python 3.9.25 and 3.14.7 (Windows); other platforms pending CI | `docs/verification-log.md` |
 | The validator detects a claim that is false but well-formed | **no**: it checks computability only | E3 control |
 | A holder that crashed while working can be told from a live one | **no** | E4 |
 | Any real agent harness can follow the protocol from the prompts | hypothesis | `prompts/` are unrun drafts |
@@ -99,7 +104,12 @@ The open questions and the evidence that would answer each are in
 ## Where this comes from
 
 The pattern was applied by its author in private workspaces (author-reported, not verifiable, not evidence for this
-repository). Nothing from those workspaces is published here. The example is fictional; the experiments use synthetic data.
+repository). Nothing from those workspaces is published here: the templates, the validator and the lock were re-implemented
+in English for this repository, the example is fictional and the experiments use synthetic data.
+
+This repository was built by its author with an AI coding agent. Rely on the tests, the experiments and the recorded runs
+in [`docs/verification-log.md`](docs/verification-log.md), not on the authorship. A separate review pass found defects
+that were fixed before release (see [`CHANGELOG.md`](CHANGELOG.md)).
 
 ## What this repo is not
 

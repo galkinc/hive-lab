@@ -27,10 +27,11 @@ date, the environment and the exact command.
 - **Setup:** five valid contracts (ready, claimed, completed CONFIRMED, completed TRUNCATED, failed). For every
   leaf field, eight mutations: delete, null, empty string, empty list, empty mapping, boolean, text, negative
   number. 792 evaluated mutants in the final run, plus the 15 valid variants of the built-in suite.
-- **Result:** first run: 874 mutants evaluated, 698 rejected, 176 accepted. Reading the accepted ones found four real
+- **Result:** (history, observed during development and not reproducible, because the validator has since been fixed:
+  the first run evaluated 874 mutants, 698 rejected, 176 accepted.) Reading the accepted ones found four real
   gaps: a boolean `threshold`, required budget ceilings that could be an empty or nested mapping, empty mappings
   as extra ceilings, and `observed` / `delta_vs_expected` accepting booleans and empty containers. All four were
-  fixed and each has a regression case in `hive-check selftest` (now 215 cases). Final run: 15 of 15 valid variants
+  fixed and each has a regression case in `hive-check selftest` (now over 230 cases). Final run: 15 of 15 valid variants
   accepted; 792 mutants evaluated, 703 rejected, 89 accepted, all 89 explained by design (free-form `input` and
   `output` mappings, negative numbers where a negative number is meaningful, the optional `compute_hours`).
 - **Verdict:** **held**, after the fixes. The experiment is also a regression test: it fails if a new gap appears.
@@ -83,8 +84,8 @@ date, the environment and the exact command.
   Fixed with bounded retries and a guarded rollback, then re-run clean. Failure cases: a lock taken but not
   followed by a recorded claim is reported as a stale lock; a holder that dies while working is **not** detectable
   (it looks like a live holder); a hand-edited claim has no lock and is only noted.
-- **Verdict:** **held on one host** (Windows, a local disk). Not tested: other operating systems (CI runs the
-  unit-level concurrency test on Linux and macOS), network file systems, writers on different machines.
+- **Verdict:** **held on one host** (Windows 11, a local disk). Not tested: other operating systems (a CI workflow for
+  Linux and macOS is configured but has not run yet), network file systems, writers on different machines.
 - **Artifact:** `experiments/e4-double-claim/run.py`, `result.md`.
 
 ### E5: status field versus folder
@@ -94,7 +95,7 @@ date, the environment and the exact command.
 - **Setup:** 240 units in four states; 60 corruptions of three kinds (field edited, folder moved without updating
   the field, unit copied into a second state); 10 hand moves of units that carry no status field.
 - **Result:** 60 of 60 corruptions flagged; 0 false alarms on the untouched units; 0 of 10 hand moves of field-less
-  units flagged. `hive-check topology` took about two seconds for 240 units.
+  units flagged. `hive-check topology` took one to two seconds for 240 units.
 - **Verdict:** **held** for the guard. The 0 of 10 is by design: without a field or a history, a hand move looks
   exactly like a legitimate transition. That is the price of state-as-folder.
 - **Limits:** this measures detection only. It does not measure what each option costs in a large workspace (Q3).

@@ -16,6 +16,13 @@ A flagged contract without recorded approval waits. The agent asks one question,
 A close-out rejected by a reviewer returns to the executor; repeated rejection is a signal to bring the
 contract to the human.
 
+## Limits: the gate is a convention
+
+Nothing in the validator proves that a human approved. `--human-ok` is a flag any process can pass, a `human:`
+actor in a `verified` event is a string any writer can type, and `journal/decisions/` is not read by any check. What
+the tools do enforce is the shape: a flagged contract cannot be claimed without `--human-ok`, and cannot be completed
+without a brief. Who is allowed to run an agent, and with which flag, is a matter of how you operate the workspace.
+
 ## What blocks a merge, whatever the lane
 
 - The close-out block is absent.

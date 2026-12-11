@@ -34,6 +34,8 @@ python3 tools/hive-check.py <command> [args]
 | `all [workspace]` | everything above over a workspace; a draft that is not ready yet is a NOTE |
 | `selftest [--report]` | the built-in fixture suite (valid and invalid cases for every check) |
 
+Drafts are excused only while they are pristine (no claim, no error, no close-out); a draft that fails is then a NOTE.
+Contract instances must be `.yaml` files whose `type` equals their folder; loose files in a state folder are refused.
 Workspace conventions `all` relies on: `contracts/<type>/CONTRACT.md`, `contracts/<type>/instances/<id>.yaml`,
 `artifacts/<domain>/RULES.md`, `knowledge/`, `reviews/<contract-id>.md`, `logs/`, `tmp/contracts/`.
 
@@ -52,7 +54,7 @@ different agent run:
 
 ```text
 python3 tools/hive-run.py start  --contract <id> --agent <name> [--file <instance.yaml>] [--human-ok]
-python3 tools/hive-run.py end    --contract <id> [--agent <name>] [--file <instance.yaml>] [--status success|error --error "<line>"]
+python3 tools/hive-run.py end    --contract <id> --agent <name> [--file <instance.yaml>] [--status success|error --error "<line>"]
 python3 tools/hive-run.py status --contract <id>
 ```
 
