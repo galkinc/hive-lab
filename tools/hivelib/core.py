@@ -51,9 +51,8 @@ class Report:
             out(f"NOTE: {n}")
         for e in self.errors:
             out(f"FAIL: {e}")
-        if self.passed:
-            for o in self.oks:
-                out(f"OK: {o}")
+        for o in self.oks:
+            out(f"OK: {o}")
         out("RESULT: PASS" if self.passed else "RESULT: FAIL")
         return 0 if self.passed else 1
 

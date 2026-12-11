@@ -70,8 +70,9 @@ def check_proposal(prop: Any, report: Report) -> None:
             report.fail(f"proposal.{key}: must be a non-empty string")
     if "threshold" in prop:
         t = prop["threshold"]
-        if t is None or (isinstance(t, str) and not t.strip()) or (isinstance(t, (dict, list)) and not t):
-            report.fail("proposal.threshold: must be present and non-empty (number, string or mapping)")
+        if (t is None or isinstance(t, bool) or (isinstance(t, str) and not t.strip())
+                or (isinstance(t, (dict, list)) and not t)):
+            report.fail("proposal.threshold: must be present and non-empty (a number, a string or a mapping; not a boolean)")
     if "expected_delta" in prop:
         ed = prop["expected_delta"]
         if not isinstance(ed, dict):
@@ -111,12 +112,16 @@ def check_proposal(prop: Any, report: Report) -> None:
             for key in BUDGET_REQUIRED:
                 if key not in budget:
                     report.fail(f"proposal.budget: missing required ceiling '{key}'")
+                elif not is_number(budget[key]):
+                    report.fail(f"proposal.budget.{key}: the required ceiling must be a number, got {budget[key]!r}")
             leaves: List[Any] = []
             _walk_numbers(budget, leaves)
             flat = []
 
             def collect(value: Any, name: str) -> None:
                 if isinstance(value, dict):
+                    if not value:
+                        report.fail(f"{name}: an empty mapping is not a ceiling")
                     for k, v in value.items():
                         collect(v, f"{name}.{k}")
                 else:
@@ -163,8 +168,8 @@ def check_closeout(closeout: Any, root: str, report: Report, require_verified: b
         if "field" in row and not nonempty_str(row["field"]):
             report.fail(f"{label}.field: must be a non-empty string")
         for key in ("observed", "delta_vs_expected"):
-            if key in row and (row[key] is None or (isinstance(row[key], str) and not row[key].strip())):
-                report.fail(f"{label}.{key}: must not be empty")
+            if key in row and not (nonempty_str(row[key]) or is_finite_number(row[key])):
+                report.fail(f"{label}.{key}: must be a non-empty string or a finite number, got {row[key]!r}")
         if "result" in row and row["result"] not in RESULTS:
             report.fail(f"{label}.result: must be one of {', '.join(RESULTS)}, got {row['result']!r}")
         if "verified" in row and not isinstance(row["verified"], bool):

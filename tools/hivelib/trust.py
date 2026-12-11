@@ -138,7 +138,10 @@ def check_trust(paths: List[str], now: Optional[dt.datetime] = None, min_tier: O
                 report.fail(f"{label}: generated is required here (machine-written artifacts record who generated them)")
             if min_tier and TIERS.index(result["tier"]) < TIERS.index(min_tier):
                 report.fail(f"{label}: trust tier {result['tier']} is below the required {min_tier}")
-            freshness = "stale" if result["stale"] else ("fresh" if result["stale"] is False else "no stale_after")
+            if any("stale_after" in p for p in result["problems"]):
+                freshness = "stale_after malformed"
+            else:
+                freshness = "stale" if result["stale"] else ("fresh" if result["stale"] is False else "no stale_after")
             report.ok(f"{label}: tier={result['tier']}, {freshness}")
     if examined == 0:
         report.note("no knowledge documents with trust or lifecycle frontmatter found")

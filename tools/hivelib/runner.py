@@ -17,6 +17,7 @@ import json
 import os
 import re
 import sys
+import time
 from typing import List, Optional
 
 from . import miniyaml
@@ -37,7 +38,10 @@ def _yaml_scalar(value) -> str:
         return "true" if value else "false"
     if isinstance(value, (int, float)):
         return repr(value)
-    return json.dumps(str(value), ensure_ascii=True)
+    text = str(value)
+    if re.match(r"^[a-z][a-z0-9-]*$", text) and text not in ("true", "false", "null"):
+        return text  # a plain kebab-case word reads better unquoted (status, agent names)
+    return json.dumps(text, ensure_ascii=True)
 
 
 def set_top_level_fields(text: str, updates: dict) -> str:
@@ -50,11 +54,49 @@ def set_top_level_fields(text: str, updates: dict) -> str:
     return text
 
 
+def _retry(action, attempts: int = 100, delay: float = 0.05):
+    """Run action(); retry on PermissionError. On Windows a file that another process has open cannot be
+    replaced or removed for a moment; waiting briefly is the correct response."""
+    for attempt in range(attempts):
+        try:
+            return action()
+        except PermissionError:
+            if attempt == attempts - 1:
+                raise
+            time.sleep(delay)
+
+
+def _read_retry(path: str, attempts: int = 100, delay: float = 0.05) -> str:
+    """read_text, but ride out the moment on Windows when a concurrent atomic replace makes the file unreadable."""
+    for attempt in range(attempts):
+        try:
+            return read_text(path)
+        except InputError:
+            if attempt == attempts - 1 or not os.path.lexists(path) and attempt > 10:
+                raise
+            time.sleep(delay)
+    raise InputError(f"cannot read {path}")
+
+
+def _remove_marker(marker: str) -> None:
+    try:
+        _retry(lambda: os.remove(marker))
+    except FileNotFoundError:
+        pass
+
+
 def _atomic_write(path: str, text: str) -> None:
     tmp_path = f"{path}.hive-tmp-{os.getpid()}"
     with open(tmp_path, "w", encoding="utf-8", newline="\n") as handle:
         handle.write(text)
-    os.replace(tmp_path, path)
+    try:
+        _retry(lambda: os.replace(tmp_path, path))
+    except BaseException:
+        try:
+            os.remove(tmp_path)
+        except OSError:
+            pass
+        raise
 
 
 def _paths(root: str, contract_id: str):
@@ -83,7 +125,7 @@ def cmd_start(args, root: str) -> int:
     work, marker, log_path = _paths(root, cid)
     contract_text = None
     if args.file:
-        contract_text = read_text(args.file)
+        contract_text = _read_retry(args.file)
         try:
             data = miniyaml.loads(contract_text)
         except miniyaml.YamlError as exc:
@@ -116,15 +158,19 @@ def cmd_start(args, root: str) -> int:
         return 1
     with os.fdopen(fd, "w", encoding="utf-8") as handle:
         handle.write(json.dumps({"agent": args.agent, "started_at": started, "pid": os.getpid()}))
-    if contract_text is not None:
-        try:
-            updated = set_top_level_fields(contract_text, {"status": "claimed", "claimed_by": args.agent, "claimed_at": started})
-            _atomic_write(args.file, updated)
-        except (InputError, OSError) as exc:
-            os.remove(marker)
-            print(f"ERROR: could not record the claim in {args.file}: {exc}")
-            return 1
-    _log(log_path, {"event": "start", "contract": cid, "agent": args.agent, "timestamp": started, "pid": os.getpid()})
+    try:
+        if contract_text is not None:
+            try:
+                updated = set_top_level_fields(contract_text, {"status": "claimed", "claimed_by": args.agent, "claimed_at": started})
+                _atomic_write(args.file, updated)
+            except (InputError, OSError) as exc:
+                _remove_marker(marker)
+                print(f"ERROR: could not record the claim in {args.file}: {exc}")
+                return 1
+        _log(log_path, {"event": "start", "contract": cid, "agent": args.agent, "timestamp": started, "pid": os.getpid()})
+    except BaseException:
+        _remove_marker(marker)  # never leave a lock behind when the claim could not be completed
+        raise
     print(f"Contract '{cid}' started by {args.agent}")
     print(f"Work directory: {os.path.relpath(work, root).replace(os.sep, '/')}")
     return 0
@@ -145,7 +191,7 @@ def cmd_end(args, root: str) -> int:
         return 2
     final = "completed" if args.status == "success" else "failed"
     if args.file:
-        text = read_text(args.file)
+        text = _read_retry(args.file)
         updates = {"status": final, "error": None if final == "completed" else args.error}
         try:
             updated = set_top_level_fields(text, updates)
@@ -161,7 +207,7 @@ def cmd_end(args, root: str) -> int:
                   f"{final}; the lock is kept. Fix it (for example add the close-out block) and run end again")
             return 1
         _atomic_write(args.file, updated)
-    os.remove(marker)
+    _remove_marker(marker)
     event = {"event": "end", "contract": cid, "agent": args.agent or holder.get("agent"), "status": args.status,
              "timestamp": _now()}
     if args.error:

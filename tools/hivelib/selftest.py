@@ -62,6 +62,10 @@ def dump_yaml(value: Any, indent: int = 0) -> List[str]:
                 sub = dump_yaml(item, indent + 2)
                 lines.append(f"{pad}- {sub[0].lstrip()}")
                 lines.extend(sub[1:])
+            elif isinstance(item, dict):
+                lines.append(f"{pad}- {{}}")
+            elif isinstance(item, list) and not item:
+                lines.append(f"{pad}- []")
             elif isinstance(item, list):
                 lines.append(f"{pad}-")
                 lines.extend(dump_yaml(item, indent + 2))
@@ -321,6 +325,13 @@ def contract_cases() -> List[Tuple[str, int, Dict[str, Any]]]:
         ("budget value is a boolean", 1, _set_path(ready, "proposal.budget.agent_hours", True)),
         ("budget missing human_minutes", 1, _delete_path(ready, "proposal.budget.human_minutes")),
         ("budget missing agent_hours", 1, _delete_path(ready, "proposal.budget.agent_hours")),
+        ("budget required ceiling is an empty mapping", 1, _set_path(ready, "proposal.budget.agent_hours", {})),
+        ("budget required ceiling is a nested mapping", 1, _set_path(ready, "proposal.budget.agent_hours", {"a": 1})),
+        ("budget extra ceiling is an empty mapping", 1, _set_path(ready, "proposal.budget.compute_hours", {})),
+        ("budget with a metered pool as a nested mapping", 0, _set_path(ready, "proposal.budget.pools", {"lookups": 20, "gpu_slots": 2})),
+        ("threshold is a boolean", 1, _set_path(ready, "proposal.threshold", True)),
+        ("threshold is a number", 0, _set_path(ready, "proposal.threshold", 0.95)),
+        ("threshold is a mapping", 0, _set_path(ready, "proposal.threshold", {"f1_min": 0.9})),
         ("priorities not a mapping", 1, _set_path(ready, "proposal.priorities", "high")),
         ("ready with claimed_by set", 1, _set_path(ready, "claimed_by", "agent-a")),
         ("ready with claimed_at set", 1, _set_path(ready, "claimed_at", CLAIMED_AT)),
@@ -343,6 +354,10 @@ def contract_cases() -> List[Tuple[str, int, Dict[str, Any]]]:
         ("close-out: no hypothesis row", 1, _set_path(completed, "closeout.dod.0.field", "budget")),
         ("close-out: row not verified (merge gate)", 1, _set_path(completed, "closeout.dod.0.verified", False)),
         ("close-out: verified is text", 1, _set_path(completed, "closeout.dod.0.verified", "yes")),
+        ("close-out: observed is an empty list", 1, _set_path(completed, "closeout.dod.0.observed", [])),
+        ("close-out: observed is a boolean", 1, _set_path(completed, "closeout.dod.0.observed", True)),
+        ("close-out: observed is a number", 0, _set_path(completed, "closeout.dod.0.observed", 10)),
+        ("close-out: delta_vs_expected is an empty mapping", 1, _set_path(completed, "closeout.dod.0.delta_vs_expected", {})),
         ("close-out: unknown result", 1, _set_path(completed, "closeout.dod.0.result", "OK")),
         ("close-out: citation to a missing file", 1, _set_path(completed, "closeout.dod.0.evidence_citation", "evidence/nope.md:1")),
         ("close-out: citation line out of range", 1, _set_path(completed, "closeout.dod.0.evidence_citation", "evidence/result.md:999")),
