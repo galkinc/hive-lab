@@ -101,11 +101,6 @@ repository reproduces it (`sh scripts/run-experiments.sh`); the evidence column 
 The open questions and the evidence that would answer each are in
 [`experiments/experiment-log.md`](experiments/experiment-log.md).
 
-## Where this comes from
-
-The pattern was applied by its author in private workspaces (author-reported, not verifiable, not evidence for this
-repository). Nothing from those workspaces is published here; the example is fictional and the experiments use synthetic data.
-
 ## What this repo is not
 
 - **Not a harness.** It does not run models, call tools or schedule agents. It gives any harness that can read and
