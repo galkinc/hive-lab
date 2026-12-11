@@ -85,9 +85,9 @@ repository reproduces it (`sh scripts/run-experiments.sh`); the evidence column 
 | The contract validator accepts valid contracts and rejects single-field faults, except fields it deliberately leaves free-form | verified here | E1, `hive-check selftest` |
 | Trust tier and staleness follow OKF v0.3 on randomised and boundary cases | verified here (consistency with an oracle by the same author) | E2 |
 | Two executors with no shared code can run one contract with unchanged tools | verified on a proxy only (scripts, not agents) | E3 |
-| A claim is exclusive when 8 processes race on one host | verified here, on Windows only (one host); Linux and macOS not yet run | E4 |
+| A claim is exclusive when 8 processes race on one host | verified here, on Windows and on Linux (CI, 20 rounds); macOS not tested | E4 |
 | A status field that disagrees with its folder is caught | verified here | E5 |
-| `setup.sh` and `update.sh` work from a clean clone, are idempotent, and leave files you changed alone (a modified managed file gets the release version beside it as `.hive-new`) | tested locally on Windows (Git Bash, Python 3.9 and 3.14); Linux and macOS CI configured, first run pending | `scripts/test-setup.sh`, `scripts/test-update.sh` |
+| `setup.sh` and `update.sh` work from a clean clone, are idempotent, and leave files you changed alone (a modified managed file gets the release version beside it as `.hive-new`) | tested on Windows (Git Bash, Python 3.9 and 3.14) and on Linux in CI (Ubuntu 24.04, Python 3.9 and 3.13); macOS not tested | `scripts/test-setup.sh`, `scripts/test-update.sh` |
 | The validator detects a claim that is false but well-formed | **no**: it checks computability only | E3 control |
 | A holder that crashed while working can be told from a live one | **no** | E4 |
 | Any real agent harness can follow the protocol from the prompt | hypothesis | `prompts/generic.md` is unrun |
@@ -122,7 +122,7 @@ Each item says which open question it would close.
 - **v1.2, knowledge freshness in practice (Q1):** maintain a real knowledge bundle for weeks with a scheduled refresh contract.
 - **Later, concurrency beyond one host (Q2):** multi-host runs with injected failures, then decide whether a stronger lock is worth its cost.
 - **Later, human review (Q5):** a counterfactual line in each decision, approval-rate metrics and a fresh approver; measure whether review improves.
-- **Later, housekeeping:** per-type completion-check scaffolding, a written script-review policy, a Windows CI job, and a
+- **Later, housekeeping:** per-type completion-check scaffolding, a written script-review policy, a macOS and a Windows CI job, and a
   possible rename of the close-out `verified` field to avoid confusion with OKF's `verified`.
 
 ## Rules of this repository

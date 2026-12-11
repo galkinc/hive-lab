@@ -77,8 +77,8 @@ date, the environment and the exact command.
   already-updated file; the split varies from run to run, see `result.md`); in the lock-only rounds all 700 refusals came
   from the lock. Failure cases: a lock taken but not followed by a recorded claim is reported as a stale lock; a holder that
   dies while working is **not** detectable (it looks like a live holder); a hand-edited claim has no lock and is only noted.
-- **Verdict:** **held on one host** (Windows 11, a local disk). Not tested: other operating systems (a CI workflow for
-  Linux and macOS is configured but has not run yet), network file systems, writers on different machines.
+- **Verdict:** **held on one host** (Windows 11, a local disk). Not tested: other operating systems (the Linux CI job runs it with 20 rounds
+  and passes; macOS is not tested), network file systems, writers on different machines.
 - **Artifact:** `experiments/e4-double-claim/run.py`, `result.md`.
 
 ### E5: status field versus folder

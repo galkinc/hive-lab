@@ -22,7 +22,7 @@ First public release. Pattern v1.
 - `prompts/generic.md`: a self-contained prompt for any harness (not yet run on a real harness).
 - `research/`: two dated notes from public sources (OKF trust and staleness; human oversight).
 - `scripts/leak-sweep.sh`, `scripts/demo.sh`, `scripts/run-experiments.sh` and tests for the shell scripts.
-- CI for Linux and macOS (configured; first run pending at the time of this entry).
+- CI on Ubuntu 24.04 with Python 3.9 and 3.13.
 
 ### Design decisions in v1 (compared with the v0 draft)
 
