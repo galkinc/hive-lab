@@ -79,11 +79,10 @@ resolve inside the workspace, and each one must point into a pre-registered `evi
 `tmp/` or a private artifact). A `completed` contract needs every row `verified: true`; if a row cannot be
 verified, the contract stays `claimed`.
 
-`verified` is the mechanical question. The script checks that the cited place **exists**; whether the cited text
-actually **states the claim** is something the author must check before writing `verified: true`, and a reviewer
-re-checks. The script cannot tell a true claim from a false one (experiment E3, control C, shows a falsely successful
-run passing every check). `verdict` is the epistemic question ("what happened to the hypothesis?"). A refuted
-hypothesis with verified evidence is a good close-out.
+`verified` is the mechanical question: the script checks that the cited place **exists**; whether it **states the
+claim** is for the author to check before writing `verified: true`, and for a reviewer to re-check. `verdict` is the
+epistemic question ("what happened to the hypothesis?"). A refuted hypothesis with verified evidence is a good
+close-out.
 
 ## Claim protocol
 

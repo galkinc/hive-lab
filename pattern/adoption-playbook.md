@@ -38,7 +38,7 @@ next steps. Run it again any time; it never overwrites files you changed.
    `contracts/<type>/instances/<id>.yaml`, replace every `replace-me`, and run
    `python3 tools/hive-check.py contract contracts/<type>/instances/<id>.yaml`. Fix what it names. When it
    passes, set `status: ready`.
-7. **Run it with an agent (30 min).** Paste the prompt for your harness from `.hive/prompts/` (see
+7. **Run it with an agent (30 min).** Paste `.hive/prompts/generic.md` into your harness (see
    `harness-neutrality.md`). The agent claims with `hive-run start`, works, adds the close-out and ends with
    `hive-run end`.
 8. **Inspect by walking the tree (10 min).** `ls -R` plus the receipts plus `git log` should tell the whole

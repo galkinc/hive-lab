@@ -19,7 +19,7 @@ First public release. Pattern v1.
   you modified are never overwritten (`<file>.hive-new` is written when the release changed them too); numbered migrations.
 - `examples/seed-library/`: a fictional end-to-end workspace with a CONFIRMED, a TRUNCATED and a FALSIFIED contract.
 - `experiments/`: experiments E1 to E5, their recorded results and the log of open questions.
-- `prompts/`: drafts for three harness styles (not yet run against real harnesses).
+- `prompts/generic.md`: a self-contained prompt for any harness (not yet run on a real harness).
 - `research/`: two dated notes from public sources (OKF trust and staleness; human oversight).
 - `scripts/leak-sweep.sh`, `scripts/demo.sh`, `scripts/run-experiments.sh` and tests for the shell scripts.
 - CI for Linux and macOS (configured; first run pending at the time of this entry).
@@ -35,14 +35,3 @@ First public release. Pattern v1.
 - Flagged contracts need a brief with 3 to 5 decisions phrased as choices.
 - The single-writer rule is enforced by a lock, not only stated.
 - `generated` / `verified` / `stale_after` on knowledge documents follow OKF v0.3, including date-only `stale_after`.
-
-### Found and fixed while testing
-
-- E1 found four validator gaps (a boolean `threshold`, required budget ceilings that could be mappings, empty budget
-  mappings, loosely typed `observed` values); each has a regression case.
-- E4 found a Windows-only race in `hive-run start` (a replace racing with a reader left a stale lock); fixed with
-  bounded retries and a guarded rollback.
-
-### Known gaps
-
-See the table in `README.md` and the open questions in `experiments/experiment-log.md`.

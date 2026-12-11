@@ -50,10 +50,6 @@ is a real choice rather than a summary; that stays with the reviewer. Template:
 
 ## Why the brief exists (hypothesis)
 
-An approval gate that does not require understanding is a checkpoint, not oversight. Research on
-automation bias and rubber-stamp review suggests that humans approve agent output at high rates without
-engaging, and that adding explanations can raise approval without raising correctness. The brief is a
-cheap forcing function: it makes the author of the contract do the work of finding the decisions.
-Whether it actually changes the quality of human review in this pattern is **not measured here**.
-See `research/2026-12-11-human-oversight-comprehension-gap/` for sources, and the roadmap in the README for
-the missing pieces (a counterfactual in each decision, approval-rate metrics, a fresh approver).
+An approval step that does not require understanding is a checkpoint, not oversight. The brief is a cheap forcing function:
+it makes the contract's author find the decisions. Whether it improves human review is **not measured here** (see
+`research/2026-12-11-human-oversight-comprehension-gap/` and open question Q5).

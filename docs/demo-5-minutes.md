@@ -19,7 +19,7 @@ $ python3 tools/hive-run.py start --contract 2026-12-12-intake-triage-002 --agen
 
 # agent-b tries to claim the same contract. One contract has one writer.
 $ python3 tools/hive-run.py start --contract 2026-12-12-intake-triage-002 --agent agent-b
-  ERROR: contract '2026-12-12-intake-triage-002' is already in process (held by 'agent-a' since 2026-12-11T13:41:02Z); one contract has one writer
+  ERROR: contract '2026-12-12-intake-triage-002' is already in process (held by 'agent-a' since 2026-12-11T14:25:33Z); one contract has one writer
 
 # agent-a announces it is done, but has written no close-out. hive-run end validates the would-be file first.
 $ python3 tools/hive-run.py end --contract 2026-12-12-intake-triage-002 --agent agent-a --file contracts/intake-triage/instances/2026-12-12-intake-triage-002.yaml
@@ -91,7 +91,6 @@ $ python3 tools/hive-check.py all .
 
 ## What it does not show
 
-- That the cited line really supports the claim. The script checks that the place exists; whether it states the
-  claim is a reviewer's job. Experiment E3 (control) shows an executor that misroutes a lot and still passes the
-  checks.
-- A real agent. The commands are typed by a script, exactly as an agent would run them.
+- That the cited line really supports the claim: the script checks that the place exists, and a reviewer judges whether it
+  states the claim (experiment E3, control C).
+- A real agent: the commands are typed by a script, exactly as an agent would run them.

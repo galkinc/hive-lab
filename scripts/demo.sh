@@ -167,9 +167,8 @@ if [ "$markdown" -eq 1 ]; then
 
 ## What it does not show
 
-- That the cited line really supports the claim. The script checks that the place exists; whether it states the
-  claim is a reviewer's job. Experiment E3 (control) shows an executor that misroutes a lot and still passes the
-  checks.
-- A real agent. The commands are typed by a script, exactly as an agent would run them.
+- That the cited line really supports the claim: the script checks that the place exists, and a reviewer judges whether it
+  states the claim (experiment E3, control C).
+- A real agent: the commands are typed by a script, exactly as an agent would run them.
 EOF
 fi

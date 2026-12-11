@@ -13,7 +13,7 @@ REPO = os.path.dirname(TOOLS)
 sys.path.insert(0, TOOLS)
 
 PROMPTS = os.path.join(REPO, "prompts")
-NAMES = ("generic.md", "claude-code.md", "codex.md")
+NAMES = ("generic.md",)
 SECTIONS = ("## Workspace", "## Read first, in this order", "## Protocol", "## If a command refuses", "## Limits",
             "## Final message")
 COMMANDS = (
@@ -22,6 +22,11 @@ COMMANDS = (
     "python3 tools/hive-run.py end --contract <CONTRACT_ID> --agent <AGENT_NAME> --file",
     "--human-ok",
 )
+
+
+def read_neutrality():
+    with open(os.path.join(REPO, "pattern", "harness-neutrality.md"), encoding="utf-8") as handle:
+        return handle.read()
 
 
 class PromptTests(unittest.TestCase):
@@ -47,8 +52,7 @@ class PromptTests(unittest.TestCase):
                 self.assertTrue(os.path.isfile(os.path.join(REPO, *rel.split("/"))), f"{name}: {rel}")
 
     def test_unrun_prompts_say_so(self):
-        for name in ("claude-code.md", "codex.md"):
-            self.assertIn("Not yet run against the real harness", self.read(name), name)
+        self.assertIn("not been run", read_neutrality())
 
     def test_the_shipped_commands_match_the_tool_options(self):
         from hivelib import runner

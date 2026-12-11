@@ -384,7 +384,7 @@ if [ -z "$old_version" ]; then
     4. Define your first contract type: copy .hive/pattern/contract-template.md to contracts/<type>/CONTRACT.md.
     5. Pre-register a contract: copy .hive/templates/contract-instance.yaml to contracts/<type>/instances/<id>.yaml,
        replace every "replace-me", run: $py tools/hive-check.py contract <file>
-    6. Run it with an agent: paste a prompt from .hive/prompts/ (generic.md, claude-code.md, codex.md).
+    6. Run it with an agent: paste .hive/prompts/generic.md into the harness.
     7. Check everything: $py tools/hive-check.py all .
     Read .hive/pattern/adoption-playbook.md for the full walkthrough. Update later with: sh .hive/update.sh
 EOF

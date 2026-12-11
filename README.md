@@ -73,7 +73,7 @@ draft --(hive-check passes)--> ready --(hive-run start: lock + claim)--> claimed
 | Example | `examples/seed-library/` | one fictional end-to-end workspace |
 | Experiments | `experiments/` | the experiment log and five runnable experiments with recorded results |
 | Research | `research/` | dated, immutable notes from public sources |
-| Prompts | `prompts/` | drafts for three harness styles, **not yet run** against the real tools |
+| Prompts | `prompts/` | a self-contained prompt that any harness can start from (not yet run on a real harness) |
 
 ## What is verified and what is not
 
@@ -88,10 +88,9 @@ repository reproduces it (`sh scripts/run-experiments.sh`); the evidence column 
 | A claim is exclusive when 8 processes race on one host | verified here, on Windows only (one host); Linux and macOS not yet run | E4 |
 | A status field that disagrees with its folder is caught | verified here | E5 |
 | `setup.sh` and `update.sh` work from a clean clone, are idempotent, and leave files you changed alone (a modified managed file gets the release version beside it as `.hive-new`) | tested locally on Windows (Git Bash, Python 3.9 and 3.14); Linux and macOS CI configured, first run pending | `scripts/test-setup.sh`, `scripts/test-update.sh`, `docs/verification-log.md` |
-| The tools need only Python 3.9+ and its standard library; nothing is installed | verified here on Python 3.9.25 and 3.14.7 (Windows); other platforms pending CI | `docs/verification-log.md` |
 | The validator detects a claim that is false but well-formed | **no**: it checks computability only | E3 control |
 | A holder that crashed while working can be told from a live one | **no** | E4 |
-| Any real agent harness can follow the protocol from the prompts | hypothesis | `prompts/` are unrun drafts |
+| Any real agent harness can follow the protocol from the prompt | hypothesis | `prompts/generic.md` is unrun |
 | A new domain can be adopted in one evening | hypothesis | the playbook's estimate |
 | The merge brief improves the quality of human review | hypothesis | `research/2026-12-11-human-oversight-comprehension-gap/` |
 | The OKF fields keep a real knowledge base honest over weeks | hypothesis | open question Q1 |

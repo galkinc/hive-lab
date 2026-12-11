@@ -26,23 +26,15 @@ re-explaining the process.
 6. python3 tools/hive-run.py end --contract <id> --agent <name> --file <instance>
 ```
 
-## Self-contained prompts
+## Self-contained prompt
 
-A harness that cannot be configured with project instructions (or a second agent that was never told
-about this workspace) can be started from a single pasted file. `prompts/` holds one per harness:
+A harness that cannot be configured with project instructions (or an agent that was never told about this workspace)
+can be started from one pasted file: `prompts/generic.md`. It names the workspace root, says which files to read first,
+gives the protocol above with exact commands, and says what to do when a command refuses. To adapt it to a particular
+harness, change only how tools are named (`file-reading tool`, `shell tool`); keep the commands.
 
-- `prompts/claude-code.md`
-- `prompts/codex.md`
-- `prompts/generic.md`
-
-Each prompt names the workspace root, tells the agent which files to read first, gives the protocol
-above with exact commands, and lists what to do when a command refuses. The prompts differ in how they
-phrase instructions for each tool's conventions; the protocol is identical.
-
-**Status:** the prompts are checked mechanically (required sections present, every referenced path exists).
-They have **not yet been run against the real harnesses**. Treat them as drafts until the roadmap item
-"run one contract on two real harnesses" is closed. Until then, "any harness can be swapped in" is a
-hypothesis; experiment E3 tests only a proxy.
+The prompt is checked mechanically (required sections present, every command matches the tools) and has **not been run
+on a real harness**. Until it has, "any harness can be swapped in" is a hypothesis, and experiment E3 tests only a proxy.
 
 ## Swapping an agent mid-stream
 
